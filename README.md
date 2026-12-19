@@ -238,3 +238,7 @@ Good tasks to hand to your own Claude:
 
 Keep the core rule intact when extending it: parts are the single source of truth, and
 everything else is derived from them.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
