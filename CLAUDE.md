@@ -29,6 +29,12 @@ Rules for project files:
 - Optional per part: `group` (unit name; the viewer can show/hide and colour by it), `rot:[x,y,z]` degrees about its centre (size is then in the part's own frame),
   `len` when the cut length is not the longest remaining dimension, `overlapOk:true` for intentional
   joinery overlap (dadoes, half-laps).
+- Flat-pack projects (built at one place, assembled at another): give steps a `phase` heading and mark the
+  on-site steps `site: true`. Each part then has `step` (when it is made or first fitted) and `at` (the
+  on-site step that installs it), plus `asm` (the labelled pre-built panel it travels in); on-site steps
+  list panels by `asm` name. See `projects/studio-wall.js`.
+- Step drawings in the Print Pack are generated from the parts. Per step: `view: 'back'` draws it from
+  behind, `cutaway: true` leaves out parts in front of the ones being added.
 - Things that are shown but not cut from stock (cutouts, windows, bought items) are
   `{ name, ref:true, note, color, size, pos, step }`; they appear in 3D only.
 - `mat` is a key in `CATALOG` in `plan.js`. Add missing materials to the catalog, or per project under

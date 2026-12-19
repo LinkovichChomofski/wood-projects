@@ -28,6 +28,7 @@
     'mdf3/4': S('3/4" MDF', 0.75, 45, '3/4 in 4x8 MDF', '#c9b08a'),
     'birch3/4': S('3/4" birch plywood', 0.75, 80, '3/4 in 4x8 birch plywood', '#f1e4c8'),
     'birch1/2': S('1/2" birch plywood', 0.5, 62, '1/2 in 4x8 birch plywood', '#f1e4c8'),
+    'osb7/16': S('7/16" OSB sheathing', 0.4375, 18, '7/16 in 4x8 OSB sheathing', '#c9a66b'),
     'hardboard': S('1/4" hardboard', 0.25, 15, '1/4 in 4x8 hardboard', '#8a6a48'),
   };
 
@@ -132,6 +133,7 @@
         buy.push({ group: 'Sheet goods', name: `${m.label}, 4 ft x 8 ft`, qty: sheets.length, each: m.price, search: m.search });
       }
     }
+    buy.sort((a, b) => a.group.localeCompare(b.group)); // all lumber, then all sheet goods
     for (const h of project.hardware || []) buy.push({ group: 'Hardware & supplies', ...h });
 
     // Geometry sanity: two unrotated parts occupying the same space is a design bug
@@ -145,6 +147,7 @@
     }
     (project.steps || []).length && parts.forEach(p => {
       if (!(p.step >= 1 && p.step <= project.steps.length)) warnings.push(`"${p.name}" has no valid step`);
+      if (p.at != null && !(p.at > p.step && p.at <= project.steps.length)) warnings.push(`"${p.name}" has an invalid install step (at)`);
     });
 
     return { parts, cuts, stock, buy, warnings, total: buy.reduce((s, l) => s + l.qty * l.each, 0) };

@@ -47,7 +47,8 @@ body[data-view=home] :is(nav,#print){display:none}
 #tools details div{position:absolute;top:26px;right:0;width:250px;padding:10px 14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;z-index:5}
 kbd{font:600 11px ui-monospace,monospace;padding:1px 5px;border:1px solid var(--line);border-radius:4px;background:var(--bg)}
 #hint{position:absolute;bottom:10px;left:14px;color:var(--mute);font-size:12px}
-#lost:not([hidden]){position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:4px;background:#f3eee4e6;z-index:6}
+#lost:not([hidden]){position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:4px;padding:0 15%;text-align:center;background:#f3eee4e6;z-index:6}
+#tools[hidden]{display:none}
 #tip{position:absolute;display:none;pointer-events:none;padding:3px 8px;border-radius:5px;background:var(--ink);color:#fff;font-size:12px;white-space:nowrap;z-index:4}
 
 #side{overflow:auto;padding:16px;background:var(--panel);border-left:1px solid var(--line)}
@@ -102,11 +103,44 @@ svg.stock text{text-anchor:middle;dominant-baseline:central;fill:var(--ink)}
 .home a{display:block;padding:18px;background:var(--panel);border:1px solid var(--line);border-radius:10px;color:inherit;text-decoration:none}
 .home a:hover{border-color:var(--acc)}
 .home b{font-size:17px}
-.shot{display:block;width:100%;border:1px solid var(--line);border-radius:8px}
-.pstep{background:var(--panel);break-inside:avoid}
-.pstep h3{margin:0 0 6px;font-size:16px}
+#page h3{margin:22px 0 8px;font-size:15px}
+.draw{margin:0}
+.draw svg{display:block;width:100%;max-height:420px}
+.draw figcaption{font-size:12px;color:var(--mute);text-align:center}
+.draw polygon{stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.draw .p1{fill:#fff}.draw .p2{fill:#f0f0f0}.draw .p3{fill:#dcdcdc}
+.draw [class^=p]{stroke:#666;stroke-width:.7}
+.draw .c1{fill:#ffe3cf}.draw .c2{fill:#f7c29a}.draw .c3{fill:#e9a676}
+.draw [class^=c]{stroke:#7a2f08;stroke-width:1.1}
+.stockitem p{margin:10px 0 2px;font-size:13px}
+.pstep{display:grid;grid-template-columns:1fr 45%;gap:18px;align-items:center;background:var(--panel);break-inside:avoid}
+.pstep.nopic{grid-template-columns:1fr}
+.pstep h3{display:flex;gap:10px;align-items:baseline;margin:0 0 6px!important;font-size:16px!important}
+.pstep .n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:13px}
 .pstep p{margin:6px 0}
-@media print{html,body{height:auto}.pb{break-before:page}header nav,#print,#page h2 button{display:none}body{background:#fff;display:block}#page{overflow:visible;padding:0}tr{break-inside:avoid}svg.stock{break-inside:avoid}}
+.pstep .draw svg{max-height:300px}
+@page{margin:.5in}
+@media print{
+  html,body{height:auto}
+  body{background:#fff;display:block;font-size:10.5pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  header{padding:0 0 6px;border-bottom:1px solid #999;margin-bottom:10px;background:none}
+  header nav,#print,#page h2 button,.links{display:none}
+  main{display:block}
+  #page{overflow:visible;padding:0}
+  #page>div{max-width:none}
+  .pb{break-before:page}
+  h2,h3{break-after:avoid}
+  tr,.stockitem,.pstep,.draw{break-inside:avoid}
+  tr.group{break-after:avoid}
+  thead{display:table-header-group}
+  table{border-radius:0}
+  th,td{padding:4px 8px}
+  svg.stock{margin:3px 0 8px}
+  .draw svg{max-height:4.2in}
+  .pstep .draw svg{max-height:3.1in}
+  svg.stock[viewBox$=" 48"]{width:70%}
+  a{color:inherit;text-decoration:none}
+}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script src="plan.js"></script>
@@ -146,7 +180,7 @@ svg.stock text{text-anchor:middle;dominant-baseline:central;fill:var(--ink)}
       </div></details>
     </div>
     <div id="tip"></div>
-    <div id="lost" hidden><p>The 3D view lost its connection to the graphics card.</p><button onclick="location.reload()">Reload the 3D view</button></div>
+    <div id="lost" hidden><p id="lostMsg">The 3D view lost its connection to the graphics card.</p><button onclick="location.reload()">Reload the 3D view</button></div>
     <div id="hint"></div>
   </div>
   <aside id="side"></aside>
@@ -187,276 +221,81 @@ function start() {
   document.title = P.name;
   $('#title').textContent = ' / ' + P.name;
   const steps = P.steps || [];
+  // Flat-pack projects: steps marked site:true happen after the move. From then on a part counts
+  // as in place from its `at` step; before that, from the `step` where it was made.
+  const siteStart = steps.findIndex(s => s.site) + 1 || Infinity;
+  const when = (p, n) => n >= siteStart && p.at ? p.at : p.step;
   plan.parts.forEach(p => p.group ??= 'Model');
+  const real = plan.parts.filter(p => !p.ref);
   const groups = [...new Set(plan.parts.map(p => p.group))];
+  const PAL = ['#d9a05b', '#7fa6c9', '#9cc08b', '#c98fb0', '#c9c27f', '#8fc9c0'];
   const state = { view: 'model', step: 1, sel: null, explode: 0, dims: true, tags: false, style: 'shaded', color: 'wood',
     secAxis: -1, secPos: .5, secFlip: false, measuring: false, hidden: new Set(), off: new Set(), isolate: null, playing: 0 };
+  let paint = () => {}, fit = () => {}; // set by init3d when WebGL is available
+  const size = [0, 1, 2].map(k => Math.max(...real.map(p => p.pos[k] + p.size[k])) - Math.min(...real.map(p => p.pos[k])));
+  const sizeText = `${fmt(size[0])} W × ${fmt(size[1])} H × ${fmt(size[2])} D`;
+  $('#size').textContent = sizeText;
 
-  // ---------- scene ----------
-  const stage = $('#stage');
-  let renderer;
-  try { renderer = new THREE.WebGLRenderer({ antialias: true }); }
-  catch (e) { // Chrome blocks WebGL for a site after repeated graphics resets
-    content.innerHTML = `<p class="warn"><b>The browser would not start 3D graphics for this page.</b><br>Chrome blocks 3D on a site after the graphics card resets a few times. Quit and reopen the browser, or wait a couple of minutes and open <a href="http://${location.hostname === 'localhost' ? '127.0.0.1' : 'localhost'}:${location.port}/${location.search}">the other local address</a>.</p>`;
-    return;
-  }
-  renderer.setPixelRatio(devicePixelRatio);
-  renderer.localClippingEnabled = true;
-  const canvas = renderer.domElement;
-  stage.prepend(canvas);
-  // The browser can drop the WebGL context (GPU reset, too many 3D tabs). Say so instead of showing a blank view.
-  canvas.addEventListener('webglcontextlost', () => $('#lost').hidden = false);
-  canvas.addEventListener('webglcontextrestored', () => location.reload());
-  const labels = new CSS2DRenderer();
-  labels.domElement.className = 'labels';
-  stage.append(labels.domElement);
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xebe5d9);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a66, 1.6));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.6);
-  sun.position.set(1, 2, 1.5);
-  scene.add(sun);
-  const persp = new THREE.PerspectiveCamera(35, 1, 1, 20000), ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 20000);
-  let camera = persp, orthoH = 100;
-  const controls = new OrbitControls(camera, canvas);
-  const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rad = THREE.MathUtils.degToRad;
-
-  const label = (text, pos, cls) => {
-    const el = document.createElement('div');
-    el.className = cls; el.textContent = text;
-    const o = new CSS2DObject(el);
-    o.position.copy(pos);
-    return o;
-  };
-  const clips = []; // section plane, shared by every part material
-  const edgeMat = new THREE.LineBasicMaterial({ color: 0x4a3b28, clippingPlanes: clips });
-  const meshes = plan.parts.map(p => {
-    const geo = new THREE.BoxGeometry(...p.size);
-    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ roughness: .85, side: THREE.DoubleSide, clippingPlanes: clips }));
-    m.position.set(...p.pos.map((v, i) => v + p.size[i] / 2));
-    if (p.rot) m.rotation.set(...p.rot.map(rad)); // degrees, about the part's centre
-    m.userData = { part: p, base: m.position.clone(), edges: new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeMat), tag: label(`${p.name} ${fmt(p.len)}`, V(), 'tag') };
-    m.add(m.userData.edges, m.userData.tag);
-    scene.add(m);
-    return m;
-  });
-
-  const box = new THREE.Box3();
-  meshes.forEach(m => m.userData.part.ref || box.expandByObject(m)); // overall size = real wood only
-  const c = box.getCenter(V()), sz = box.getSize(V()), { min, max } = box;
-  $('#size').textContent = `${fmt(sz.x)} W × ${fmt(sz.y)} H × ${fmt(sz.z)} D`;
-  const grid = Math.ceil(Math.max(sz.x, sz.z) * 2 / 12) * 12; // 1 ft squares
-  const floor = new THREE.GridHelper(grid, grid / 12, 0xc9bda8, 0xd9cfbd);
-  floor.position.set(c.x, min.y, c.z);
-  scene.add(floor);
-
-  const overall = new THREE.Group();
-  const dimLine = (a, b, text) => {
-    overall.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), new THREE.LineBasicMaterial({ color: 0xc2571a })));
-    overall.add(label(text, a.clone().lerp(b, .5), 'dim'));
-  };
-  const off = 4;
-  dimLine(V(min.x, min.y, max.z + off), V(max.x, min.y, max.z + off), fmt(sz.x));
-  dimLine(V(min.x - off, min.y, max.z), V(min.x - off, max.y, max.z), fmt(sz.y));
-  dimLine(V(max.x + off, min.y, min.z), V(max.x + off, min.y, max.z), fmt(sz.z));
-  scene.add(overall);
-
-  // 5 ft 9 in scale figure standing in front of the piece
-  const person = new THREE.Group(), skin = new THREE.MeshStandardMaterial({ color: 0x6f8696, transparent: true, opacity: .7 });
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(8, 39, 6, 16), skin), head = new THREE.Mesh(new THREE.SphereGeometry(5, 16, 12), skin);
-  body.position.y = 27.5; head.position.y = 64;
-  person.add(body, head);
-  person.position.set(c.x, min.y, max.z + 26);
-  person.visible = false;
-  scene.add(person);
-
-  // ---------- camera ----------
-  function frustum() {
-    const w = stage.clientWidth, h = stage.clientHeight;
-    if (!w || !h) return;
-    renderer.setSize(w, h); labels.setSize(w, h);
-    persp.aspect = w / h;
-    Object.assign(ortho, { left: -orthoH * w / h, right: orthoH * w / h, top: orthoH, bottom: -orthoH });
-    persp.updateProjectionMatrix(); ortho.updateProjectionMatrix();
-  }
-  function look(dir, b = box) {
-    const ctr = b.getCenter(V()), r = Math.max(b.getSize(V()).length() / 2, 6);
-    camera.position.copy(ctr).addScaledVector(V(...dir).normalize(), r / Math.sin(rad(persp.fov / 2)) * 1.15);
-    controls.target.copy(ctr);
-    orthoH = r * 1.15; ortho.zoom = 1; frustum();
-  }
-  const fit = () => look(camera.position.clone().sub(controls.target).toArray(),
-    state.sel ? new THREE.Box3().setFromObject(meshes.find(m => m.userData.part === state.sel)) : box);
-  function setOrtho(on) {
-    const next = on ? ortho : persp;
-    if (next === camera) return;
-    next.position.copy(camera.position); next.quaternion.copy(camera.quaternion);
-    // ponytail: ortho zoom is not carried back to perspective distance; press F to refit after switching.
-    if (on) { orthoH = camera.position.distanceTo(controls.target) * Math.tan(rad(persp.fov / 2)); ortho.zoom = 1; }
-    camera = controls.object = next;
-    $('#proj').value = on ? '1' : '';
-    frustum();
-  }
-  look([1, .7, 1.3]);
-  new ResizeObserver(frustum).observe(stage);
-  const draw = () => { controls.update(); renderer.render(scene, camera); labels.render(scene, camera); };
-  renderer.setAnimationLoop(draw);
-
-  // ---------- paint the model from state ----------
-  const PAL = ['#d9a05b', '#7fa6c9', '#9cc08b', '#c98fb0', '#c9c27f', '#8fc9c0'];
-  const colorOf = p => p.ref || state.color === 'wood' ? p.m.color
-    : state.color === 'unit' ? PAL[groups.indexOf(p.group) % PAL.length] : `hsl(${p.step * 47 % 360}, 55%, 62%)`;
-  const shown = p => !state.off.has(p.group) && !state.hidden.has(p) && (!state.isolate || p.key === state.isolate);
-  const selDims = new THREE.Group();
-  function paint() {
-    const stepMode = state.view === 'steps';
-    selDims.removeFromParent(); selDims.clear();
-    for (const m of meshes) {
-      const { part, base, edges, tag } = m.userData;
-      const ghost = stepMode && part.step > state.step;
-      const cur = stepMode && part.step === state.step;
-      const sel = state.sel && part.key === state.sel.key;
-      const mat = m.material;
-      m.visible = shown(part);
-      mat.color.set(colorOf(part));
-      mat.visible = state.style !== 'wire';
-      mat.opacity = ghost ? .05 : state.style === 'xray' ? .35 : 1;
-      mat.transparent = mat.opacity < 1; mat.depthWrite = !ghost; mat.needsUpdate = true;
-      mat.emissive.set(sel ? 0x1a6fc2 : cur ? 0xc2571a : 0);
-      mat.emissiveIntensity = .55;
-      edges.visible = !ghost;
-      tag.visible = state.tags && !ghost;
-      m.userData.ghost = ghost;
-      m.position.copy(base).addScaledVector(base.clone().sub(c), state.explode * 1.2);
-      if (part === state.sel && !ghost && m.visible) {
-        const [x, y, z] = part.size.map(v => v / 2);
-        selDims.add(label(fmt(part.size[0]), V(0, -y, z), 'dim sel'), label(fmt(part.size[1]), V(-x, 0, z), 'dim sel'), label(fmt(part.size[2]), V(x, -y, 0), 'dim sel'));
-        m.add(selDims);
-      }
+  // ---------- parts needed by a step ----------
+  const cutLine = c => `${fmt(c.len)} × ${fmt(c.w)} × ${fmt(c.t)}`;
+  function stepRows(n) { // at the apartment, pre-built panels are listed as one item
+    const rows = new Map();
+    for (const p of real.filter(p => when(p, n) === n)) {
+      const panel = n >= siteStart && p.asm, k = panel ? 'asm|' + p.asm : p.key;
+      if (!rows.has(k)) rows.set(k, { key: p.key, name: panel ? p.asm : p.name, sub: panel ? 'pre-built at home' : p.m.label, dims: panel ? '' : cutLine(p), qty: 0 });
+      rows.get(k).qty = panel ? 1 : rows.get(k).qty + 1;
     }
-    overall.visible = state.dims && state.explode === 0;
-    clips.length = 0;
-    if (state.secAxis >= 0) {
-      const v = min.getComponent(state.secAxis) + sz.getComponent(state.secAxis) * state.secPos, s = state.secFlip ? 1 : -1;
-      clips.push(new THREE.Plane(V().setComponent(state.secAxis, s), -s * v));
-    }
-    edgeMat.needsUpdate = true;
-    $('#hint').textContent = state.measuring
-      ? 'Measure: click two points. Snaps to corners, edge midpoints and face centres. Esc clears.'
-      : 'Drag to orbit · scroll to zoom · right-drag to pan · click a part for its dimensions · double-click to zoom to it';
-    stage.classList.toggle('measuring', state.measuring);
-    $('#measure').classList.toggle('on', state.measuring);
+    return [...rows.values()];
   }
+  const partRow = r => `<li data-key="${esc(r.key)}" class="${state.sel?.key === r.key ? 'on' : ''}"><b>${r.qty}×</b><span>${esc(r.name)}<br><span class="mute">${esc(r.sub)}</span></span><span>${r.dims}</span></li>`;
 
-  // ---------- picking, hover, measuring ----------
-  const ray = new THREE.Raycaster();
-  function pick(e) {
-    const r = canvas.getBoundingClientRect();
-    ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), camera);
-    return ray.intersectObjects(meshes.filter(m => m.visible && !m.userData.ghost), false)
-      .find(h => clips.every(pl => pl.distanceToPoint(h.point) >= 0)); // ignore what the section cut away
-  }
-  function snap(hit) { // nearest corner / edge midpoint / face centre of the part, if close; else the raw point
-    const s = hit.object.userData.part.size, best = hit.point.clone();
-    let bd = camera.position.distanceTo(hit.point) * .025;
-    for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) for (const k of [-1, 0, 1]) {
-      const v = hit.object.localToWorld(V(i * s[0] / 2, j * s[1] / 2, k * s[2] / 2)), d = v.distanceTo(hit.point);
-      if (d < bd) { bd = d; best.copy(v); }
+  // ---------- line drawings (plain SVG, no WebGL): step n, or 0 for the finished piece ----------
+  function drawing(n) {
+    const s = steps[n - 1] || {}, cur = n ? real.filter(p => when(p, n) === n) : [];
+    if (n && !cur.length) return '';
+    const gs = new Set(cur.map(p => p.group)), back = s.view === 'back';
+    let boxes = (n ? real.filter(p => when(p, n) <= n && gs.has(p.group)) : real).map(p => {
+      const a = p.pos, b = p.pos.map((v, i) => v + p.size[i]); // seen from behind = turned half a turn about the vertical axis
+      return { cur: cur.includes(p), lo: back ? [-b[0], a[1], -b[2]] : a, hi: back ? [-a[0], b[1], -a[2]] : b };
+    });
+    // Same direction as the Iso view: from the front right, above.
+    const v = [1, .7, 1.3], n1 = Math.hypot(v[2], v[0]), r = [v[2] / n1, 0, -v[0] / n1];
+    const u = [v[1] * r[2] - v[2] * r[1], v[2] * r[0] - v[0] * r[2], v[0] * r[1] - v[1] * r[0]], nu = Math.hypot(...u);
+    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const proj = p => [dot(p, r), -dot(p, u) / nu];
+    for (const b of boxes) {
+      const pts = [0, 1, 2, 3, 4, 5, 6, 7].map(i => proj([i & 1 ? b.hi[0] : b.lo[0], i & 2 ? b.hi[1] : b.lo[1], i & 4 ? b.hi[2] : b.lo[2]]));
+      b.rect = [Math.min(...pts.map(p => p[0])), Math.min(...pts.map(p => p[1])), Math.max(...pts.map(p => p[0])), Math.max(...pts.map(p => p[1]))];
+      b.depth = dot(b.lo.map((x, i) => (x + b.hi[i]) / 2), v);
     }
-    return best;
-  }
-  const measures = new THREE.Group(), cursorDot = label('', V(), 'pt');
-  const measMat = new THREE.LineBasicMaterial({ color: 0x14804a, depthTest: false });
-  let measStart = null;
-  cursorDot.visible = false;
-  scene.add(measures, cursorDot);
-  function measureClick(hit) {
-    const p = snap(hit);
-    measures.add(label('', p, 'pt'));
-    if (!measStart) { measStart = p; return; }
-    const d = p.clone().sub(measStart), line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([measStart, p]), measMat);
-    line.renderOrder = 10;
-    const axes = ['x', 'y', 'z'].filter(a => Math.abs(d[a]) > 1 / 32);
-    measures.add(line, label(fmt(d.length()) + (axes.length > 1 ? `  (${axes.map(a => `${a.toUpperCase()} ${fmt(Math.abs(d[a]))}`).join(', ')})` : ''), measStart.clone().lerp(p, .5), 'dim meas'));
-    measStart = null;
-  }
-  const clearMeasures = () => { measures.clear(); measStart = null; };
-
-  let down, moveEvt;
-  canvas.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
-  canvas.addEventListener('pointerup', e => {
-    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return; // it was an orbit drag
-    const hit = pick(e);
-    if (state.measuring) { if (hit) measureClick(hit); return; }
-    state.sel = hit ? hit.object.userData.part : null;
-    render();
-  });
-  canvas.addEventListener('dblclick', () => { if (state.sel && !state.measuring) fit(); });
-  canvas.addEventListener('pointermove', e => { if (!moveEvt) requestAnimationFrame(hover); moveEvt = e; });
-  canvas.addEventListener('pointerleave', () => $('#tip').style.display = 'none');
-  function hover() {
-    const e = moveEvt, tip = $('#tip');
-    moveEvt = null;
-    const hit = e.buttons ? null : pick(e);
-    cursorDot.visible = !!(hit && state.measuring);
-    if (cursorDot.visible) cursorDot.position.copy(snap(hit));
-    tip.style.display = hit && !state.measuring ? 'block' : 'none';
-    if (hit && !state.measuring) {
-      const p = hit.object.userData.part, r = stage.getBoundingClientRect();
-      tip.textContent = `${p.name} · ${fmt(p.len)} × ${fmt(p.w)} × ${fmt(p.t)}`;
-      tip.style.left = e.clientX - r.left + 14 + 'px'; tip.style.top = e.clientY - r.top + 14 + 'px';
+    // a is behind b when it lies wholly on the far side of b along some axis (and not the reverse)
+    const behind = (a, b) => [0, 1, 2].some(k => a.hi[k] <= b.lo[k] + 1e-6) && ![0, 1, 2].some(k => b.hi[k] <= a.lo[k] + 1e-6);
+    const overlap = (a, b) => a.rect[0] < b.rect[2] - .5 && b.rect[0] < a.rect[2] - .5 && a.rect[1] < b.rect[3] - .5 && b.rect[1] < a.rect[3] - .5;
+    if (s.cutaway) boxes = boxes.filter(b => b.cur || !boxes.some(c => c.cur && behind(c, b) && overlap(c, b)));
+    // Painter's order by repeatedly drawing a box that has nothing left behind it.
+    // ponytail: a rare cycle is broken by depth; fine for plan drawings, not a true hidden-line renderer.
+    const order = [], left = new Set(boxes);
+    while (left.size) {
+      const free = [...left].filter(b => ![...left].some(a => a !== b && behind(a, b)));
+      const pick = (free.length ? free : [...left]).reduce((m, b) => b.depth < m.depth ? b : m);
+      order.push(pick); left.delete(pick);
     }
+    const face = (b, pts, shade) => `<polygon class="${b.cur ? 'c' : 'p'}${shade}" points="${pts.map(p => proj(p).map(x => x.toFixed(2)).join(',')).join(' ')}"/>`;
+    const draw = b => { const [x0, y0, z0] = b.lo, [x1, y1, z1] = b.hi; return face(b, [[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], 1) +
+      face(b, [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], 2) + face(b, [[x1, y0, z0], [x1, y0, z1], [x1, y1, z1], [x1, y1, z0]], 3); };
+    const X0 = Math.min(...boxes.map(b => b.rect[0])) - 2, Y0 = Math.min(...boxes.map(b => b.rect[1])) - 2;
+    const W = Math.max(...boxes.map(b => b.rect[2])) + 2 - X0, Hh = Math.max(...boxes.map(b => b.rect[3])) + 2 - Y0;
+    const note = [back && 'Seen from behind.', s.cutaway && 'Parts in front are left out so you can see inside.'].filter(Boolean).join(' ');
+    return `<figure class="draw"><svg viewBox="${X0.toFixed(1)} ${Y0.toFixed(1)} ${W.toFixed(1)} ${Hh.toFixed(1)}" role="img" aria-label="${n ? 'Drawing for step ' + n : 'Drawing of the finished piece'}">` +
+      order.filter(b => !b.cur).map(draw).join('') + order.filter(b => b.cur).map(draw).join('') + `</svg>` +
+      (n ? `<figcaption>${cur.length === boxes.length ? '' : 'Orange: added in this step. '}${note}</figcaption>` : '') + `</figure>`;
   }
-
-  // ---------- toolbar + keys ----------
-  const set = (k, v) => { state[k] = v; paint(); };
-  $('#tools').addEventListener('click', e => { if (e.target.dataset.cam) look(e.target.dataset.cam.split(',').map(Number)); });
-  $('#fit').onclick = fit;
-  $('#proj').onchange = e => setOrtho(!!e.target.value);
-  $('#style').onchange = e => set('style', e.target.value);
-  $('#color').onchange = e => { state.color = e.target.value; render(); };
-  $('#explode').oninput = e => set('explode', +e.target.value);
-  $('#secAxis').onchange = e => set('secAxis', +e.target.value);
-  $('#secPos').oninput = e => set('secPos', +e.target.value);
-  $('#secFlip').onchange = e => set('secFlip', e.target.checked);
-  for (const k of ['dims', 'tags']) $('#' + k).onchange = e => set(k, e.target.checked);
-  $('#person').onchange = e => person.visible = e.target.checked;
-  const toggleMeasure = () => { state.measuring = !state.measuring; if (!state.measuring) clearMeasures(); cursorDot.visible = false; paint(); };
-  $('#measure').onclick = toggleMeasure;
-  $('#png').onclick = () => { draw(); download(`${id}.png`, canvas.toDataURL('image/png')); }; // labels are HTML, so not in the image
-  const act = {
-    hide() { if (state.sel) { state.hidden.add(state.sel); state.sel = null; render(); } },
-    isolate() { if (state.sel) { state.isolate = state.sel.key; render(); } },
-    showall() { state.hidden.clear(); state.off.clear(); state.isolate = null; render(); },
-    zoom: fit,
-    play() {
-      clearInterval(state.playing);
-      state.playing = state.playing ? 0 : setInterval(() => state.step < steps.length ? setStep(state.step + 1) : act.play(), 1400);
-      if (state.playing && state.step === steps.length) setStep(1); else render();
-    },
-  };
-  addEventListener('keydown', e => {
-    if (e.target.matches('input,select,textarea') || e.metaKey || e.ctrlKey || !['model', 'steps'].includes(state.view)) return;
-    const k = e.key.toLowerCase();
-    if (k === 'm') toggleMeasure();
-    if (k === 'f') fit();
-    if (k === 'h') act.hide();
-    if (k === 'i') act.isolate();
-    if (k === 'a') act.showall();
-    if (k === 'o') setOrtho(camera === persp);
-    if (k === 'x') { const o = [...$('#style').options].map(o => o.value); $('#style').value = o[(o.indexOf(state.style) + 1) % o.length]; set('style', $('#style').value); }
-    if (k === 'escape') { clearMeasures(); state.sel = null; render(); }
-    if (state.view === 'steps' && k === 'arrowright') setStep(state.step + 1);
-    if (state.view === 'steps' && k === 'arrowleft') setStep(state.step - 1);
-  });
 
   // ---------- side panels ----------
-  const cutLine = c => `${fmt(c.len)} × ${fmt(c.w)} × ${fmt(c.t)}`;
-  const partRow = (c, qty = c.qty) => `<li data-key="${esc(c.key)}" class="${state.sel?.key === c.key ? 'on' : ''}"><b>${qty}×</b><span>${esc(c.name)}<br><span class="mute">${esc(c.m.label)}</span></span><span>${cutLine(c)}</span></li>`;
-
   function modelSide() {
     const s = state.sel, cut = s && plan.cuts.find(c => c.key === s.key);
     const anyHidden = state.hidden.size || state.off.size || state.isolate;
+    const stepLink = (label, n) => steps[n - 1] ? `<dt>${label}</dt><dd><a href="#steps" data-step="${n}">Step ${n}: ${esc(steps[n - 1].title)}</a></dd>` : '';
     return (s ? `<div class="card"><h2>${esc(s.name)}</h2><dl>
         <dt>Material</dt><dd>${esc(s.m.label)}</dd>
         <dt>Length</dt><dd>${fmt(s.len)}</dd>
@@ -464,32 +303,45 @@ function start() {
         <dt>Thickness</dt><dd>${fmt(s.t)}</dd>
         ${cut ? `<dt>Identical</dt><dd>${cut.qty} in this project</dd>` : ''}
         ${groups.length > 1 ? `<dt>Unit</dt><dd>${esc(s.group)}</dd>` : ''}
+        ${s.asm ? `<dt>Travels in</dt><dd>${esc(s.asm)}</dd>` : ''}
         <dt>Position</dt><dd>${s.pos.map(fmt).join(', ')} <span class="mute">(x, y, z)</span></dd>
-        ${steps[s.step - 1] ? `<dt>Installed</dt><dd><a href="#steps" data-step="${s.step}">Step ${s.step}: ${esc(steps[s.step - 1].title)}</a></dd>` : ''}
+        ${s.at ? stepLink('Made', s.step) + stepLink('Installed', s.at) : stepLink('Installed', s.step)}
       </dl><div class="acts"><button data-act="zoom">Zoom to</button><button data-act="hide">Hide</button><button data-act="isolate">Isolate</button></div></div>`
       : `<p class="mute">Click a part in the model or the list to see its dimensions. Identical parts highlight together.</p>`) +
       (anyHidden ? `<div class="acts"><button data-act="showall">Show everything</button></div>` : '') +
-      (groups.length > 1 ? `<h3>Units</h3><ul class="parts">${groups.map((g, i) => `<li><label><input type="checkbox" data-group="${esc(g)}" ${state.off.has(g) ? '' : 'checked'}>${state.color === 'unit' ? `<span class="sw" style="background:${PAL[i % PAL.length]}"></span>` : ''}${esc(g)}</label><span class="mute">${plan.parts.filter(p => p.group === g && !p.ref).length} parts</span></li>`).join('')}</ul>` : '') +
+      (groups.length > 1 ? `<h3>Units</h3><ul class="parts">${groups.map((g, i) => `<li><label><input type="checkbox" data-group="${esc(g)}" ${state.off.has(g) ? '' : 'checked'}>${state.color === 'unit' ? `<span class="sw" style="background:${PAL[i % PAL.length]}"></span>` : ''}${esc(g)}</label><span class="mute">${real.filter(p => p.group === g).length} parts</span></li>`).join('')}</ul>` : '') +
       (P.description ? `<h3>About</h3><p>${esc(P.description)}</p>` : '') +
-      `<h3>Parts (${plan.parts.filter(p => !p.ref).length})</h3><ul class="parts">${plan.cuts.map(c => partRow(c)).join('')}</ul>`;
+      `<h3>Parts (${real.length})</h3><ul class="parts">${plan.cuts.map(c => partRow({ key: c.key, name: c.name, sub: c.m.label, dims: cutLine(c), qty: c.qty })).join('')}</ul>`;
   }
 
   function stepsSide() {
+    let phase;
     return `<div class="stepnav"><button data-step="${state.step - 1}">← Prev</button><button data-act="play">${state.playing ? '❚❚ Pause' : '▶ Play'}</button><span>Step ${state.step} of ${steps.length}</span><button data-step="${state.step + 1}">Next →</button></div>` +
       steps.map((s, i) => {
-        const n = i + 1, on = n === state.step;
-        const mine = plan.cuts.map(c => [c, plan.parts.filter(p => p.key === c.key && p.step === n).length]).filter(([, q]) => q);
-        return `<div class="card step ${on ? 'on' : n < state.step ? 'done' : ''}" data-step="${n}"><h2><span class="n">${n}</span>${esc(s.title)}</h2>` +
+        const n = i + 1, on = n === state.step, rows = on ? stepRows(n) : [];
+        return (s.phase && s.phase !== phase ? `<h3>${esc(phase = s.phase)}</h3>` : '') +
+          `<div class="card step ${on ? 'on' : n < state.step ? 'done' : ''}" data-step="${n}"><h2><span class="n">${n}</span>${esc(s.title)}</h2>` +
           (on ? `<p>${esc(s.text)}</p>${s.tip ? `<p class="tip">${esc(s.tip)}</p>` : ''}` +
-            (mine.length ? `<h3>Parts for this step</h3><ul class="parts">${mine.map(([c, q]) => partRow(c, q)).join('')}</ul>` : '') +
+            (rows.length ? `<h3>Parts for this step</h3><ul class="parts">${rows.map(partRow).join('')}</ul>` : '') +
             (s.tools ? `<h3>Tools</h3><p>${s.tools.map(esc).join(' · ')}</p>` : '') : '') + `</div>`;
       }).join('');
   }
 
+  const act = {
+    hide() { if (state.sel) { state.hidden.add(state.sel); state.sel = null; render(); } },
+    isolate() { if (state.sel) { state.isolate = state.sel.key; render(); } },
+    showall() { state.hidden.clear(); state.off.clear(); state.isolate = null; render(); },
+    zoom() { fit(); },
+    play() {
+      clearInterval(state.playing);
+      state.playing = state.playing ? 0 : setInterval(() => state.step < steps.length ? setStep(state.step + 1) : act.play(), 1400);
+      if (state.playing && state.step === steps.length) setStep(1); else render();
+    },
+  };
   side.addEventListener('click', e => {
     const a = e.target.closest('[data-act]'), st = e.target.closest('[data-step]'), key = e.target.closest('[data-key]');
     if (a) act[a.dataset.act]();
-    else if (key) { state.sel = plan.parts.find(p => p.key === key.dataset.key && (state.view !== 'steps' || p.step <= state.step)) || null; render(); }
+    else if (key) { state.sel = plan.parts.find(p => p.key === key.dataset.key && (state.view !== 'steps' || when(p, state.step) <= state.step)) || null; render(); }
     else if (st) setStep(+st.dataset.step);
   });
   side.addEventListener('change', e => {
@@ -501,21 +353,33 @@ function start() {
     render();
     side.querySelector('.step.on')?.scrollIntoView({ block: 'nearest' });
   }
+  addEventListener('keydown', e => {
+    if (state.view !== 'steps' || e.target.matches('input,select,textarea')) return;
+    if (e.key === 'ArrowRight') setStep(state.step + 1);
+    if (e.key === 'ArrowLeft') setStep(state.step - 1);
+  });
 
   // ---------- cut list / buy list pages ----------
   const warn = plan.warnings.length ? `<div class="warn"><b>Design warnings</b><br>${plan.warnings.map(esc).join('<br>')}</div>` : '';
 
   function cutPage() {
     const rows = plan.cuts.map(c => `<tr><td class="num">${c.qty}</td><td>${esc(c.name)}</td><td>${esc(c.m.label)}</td><td class="num">${fmt(c.len)}</td><td class="num">${fmt(c.w)}</td><td class="num">${fmt(c.t)}</td><td>${c.rip ? 'Rip to width from ' + fmt(c.m.w) : ''}</td></tr>`).join('');
-    const diagrams = plan.stock.map(s => `<h2>${esc(s.m.label)}: ${s.boards ? `${s.boards.length} × ${s.boards[0].stock / 12} ft board` : `${s.sheets.length} × 4 ft × 8 ft sheet`}${(s.boards || s.sheets).length > 1 ? 's' : ''}</h2>` +
-      (s.boards ? s.boards.map(b => {
+    // Identical boards/sheets are drawn once with a count; the caption lists every cut so nothing depends on tiny labels.
+    const fit = (text, w, max) => { const f = Math.min(max, w / (text.length * .58)); return f >= 1.3 ? f : 0; };
+    const grouped = (items, sig) => { const m = new Map(); for (const it of items) { const k = sig(it); m.set(k, { it, n: (m.get(k)?.n || 0) + 1 }); } return [...m.values()]; };
+    const tally = cuts => { const m = new Map(); for (const k of cuts) { const t = `${k.name} ${fmt(k.len)}`; m.set(t, (m.get(t) || 0) + 1); } return [...m].map(([t, n]) => `${n}× ${esc(t)}`).join(', '); };
+    const diagrams = plan.stock.map(s => `<h3>${esc(s.m.label)}: buy ${s.boards ? `${s.boards.length} × ${s.boards[0].stock / 12} ft board` : `${s.sheets.length} × 4 ft × 8 ft sheet`}${(s.boards || s.sheets).length > 1 ? 's' : ''}</h3>` +
+      (s.boards ? grouped(s.boards, b => b.cuts.map(k => k.name + k.len).join('|')).map(({ it: b, n }) => {
         let x = 0;
-        const segs = b.cuts.map(k => { const r = `<rect x="${x}" y="0" width="${k.len}" height="7"/><text x="${x + k.len / 2}" y="3.5" font-size="2.2">${esc(k.name)} ${esc(fmt(k.len))}</text>`; x += k.len + Plan.KERF; return r; }).join('');
-        return `<svg class="stock" viewBox="0 0 ${b.stock} 7">${segs}<rect class="waste" x="${x}" y="0" width="${Math.max(0, b.stock - x)}" height="7"/></svg>`;
-      }).join('') : s.sheets.map(sh => `<svg class="stock" viewBox="0 0 96 48"><rect class="waste" width="96" height="48"/>${sh.cuts.map(k =>
-        `<rect x="${k.x}" y="${k.y}" width="${k.len}" height="${k.w}"/><text x="${k.x + k.len / 2}" y="${k.y + k.w / 2}" font-size="${Math.min(2.6, k.w * .6)}">${esc(k.name)} ${esc(fmt(k.len))} × ${esc(fmt(k.w))}</text>`).join('')}</svg>`).join(''))).join('');
-    return `${warn}<h2>Cut list <button data-csv="cut">Download CSV</button></h2><table><tr><th class="num">Qty</th><th>Part</th><th>Material</th><th class="num">Length</th><th class="num">Width</th><th class="num">Thick</th><th>Notes</th></tr>${rows}</table>
-      <p class="mute">Cutting diagrams below allow ${fmt(Plan.KERF)} per saw cut. Grey areas are offcuts. Sheet pieces run with the grain along the 8 ft edge.</p>${diagrams}`;
+        const segs = b.cuts.map(k => { const t = `${k.name} ${fmt(k.len)}`, f = fit(t, k.len, 2.2); const r = `<rect x="${x}" y="0" width="${k.len}" height="7"/>${f ? `<text x="${x + k.len / 2}" y="3.5" font-size="${f}">${esc(t)}</text>` : ''}`; x += k.len + Plan.KERF; return r; }).join('');
+        return `<div class="stockitem"><p><b>${n} board${n > 1 ? 's' : ''} like this.</b> From each, cut: ${tally(b.cuts)}</p><svg class="stock" viewBox="0 0 ${b.stock} 7">${segs}<rect class="waste" x="${x}" y="0" width="${Math.max(0, b.stock - x)}" height="7"/></svg></div>`;
+      }).join('') : grouped(s.sheets, sh => sh.cuts.map(k => [k.name, k.len, k.w, k.x, k.y].join()).join('|')).map(({ it: sh, n }) =>
+        `<div class="stockitem"><p><b>${n} sheet${n > 1 ? 's' : ''} like this.</b> From each, cut: ${sh.cuts.map(k => `${esc(k.name)} ${fmt(k.len)} × ${fmt(k.w)}`).join(', ')}</p><svg class="stock" viewBox="0 0 96 48"><rect class="waste" width="96" height="48"/>${sh.cuts.map(k => {
+          const t = `${k.name} ${fmt(k.len)} × ${fmt(k.w)}`, f = Math.min(fit(t, k.len, 2.6), k.w * .6);
+          return `<rect x="${k.x}" y="${k.y}" width="${k.len}" height="${k.w}"/>${f >= 1.3 ? `<text x="${k.x + k.len / 2}" y="${k.y + k.w / 2}" font-size="${f}">${esc(t)}</text>` : ''}`;
+        }).join('')}</svg></div>`).join(''))).join('');
+    return `${warn}<h2>Cut list <button data-csv="cut">Download CSV</button></h2><table><thead><tr><th class="num">Qty</th><th>Part</th><th>Material</th><th class="num">Length</th><th class="num">Width</th><th class="num">Thick</th><th>Notes</th></tr></thead><tbody>${rows}</tbody></table>
+      <h2 class="pb">Cutting diagrams</h2><p class="mute">Each bar or rectangle is one board or sheet you buy, showing which parts to cut from it. ${fmt(Plan.KERF)} is allowed for each saw cut. Grey areas are offcuts. Sheet parts run with the grain along the 8 ft edge.</p>${diagrams}`;
   }
 
   const gotKey = l => `got:${id}:${l.name}`;
@@ -525,11 +389,11 @@ function start() {
       if (l.group !== group) rows += `<tr class="group"><td colspan="6">${esc(group = l.group)}</td></tr>`;
       const q = encodeURIComponent(l.search || l.name), got = localStorage[gotKey(l)];
       rows += `<tr class="${got ? 'got' : ''}"><td><input type="checkbox" data-got="${esc(gotKey(l))}" ${got ? 'checked' : ''} aria-label="Bought ${esc(l.name)}"></td><td>${esc(l.name)}${l.note ? ` <span class="mute">(${esc(l.note)})</span>` : ''}</td><td class="num">${l.qty}</td><td class="num">${money(l.each)}</td><td class="num">${money(l.qty * l.each)}</td>
-        <td><a target="_blank" rel="noopener" href="https://www.homedepot.com/s/${q}">Home Depot</a><a target="_blank" rel="noopener" href="https://www.lowes.com/search?searchTerm=${q}">Lowe's</a></td></tr>`;
+        <td class="links"><a target="_blank" rel="noopener" href="https://www.homedepot.com/s/${q}">Home Depot</a><a target="_blank" rel="noopener" href="https://www.lowes.com/search?searchTerm=${q}">Lowe's</a></td></tr>`;
     }
-    return `<h2>Buy list <button data-csv="buy">Download CSV</button></h2><table><tr><th></th><th>Item</th><th class="num">Qty</th><th class="num">Est. each</th><th class="num">Est. total</th><th>Find it</th></tr>${rows}
-      <tr class="total"><td></td><td>Estimated total</td><td></td><td></td><td class="num">${money(plan.total)}</td><td></td></tr></table>
-      <p class="mute">Prices are rough estimates, not live store prices; the links open a search for each item. Lumber quantities come from the cutting diagrams on the Cut List page, with no spare boards added.</p>`;
+    return `<h2>Buy list <button data-csv="buy">Download CSV</button></h2><table><thead><tr><th></th><th>Item</th><th class="num">Qty</th><th class="num">Est. each</th><th class="num">Est. total</th><th class="links">Find it</th></tr></thead><tbody>${rows}
+      <tr class="total"><td></td><td>Estimated total</td><td></td><td></td><td class="num">${money(plan.total)}</td><td class="links"></td></tr></tbody></table>
+      <p class="mute">Prices are rough estimates, not live store prices. Lumber and sheet quantities come from the cutting diagrams, with no spare boards added.</p>`;
   }
   content.addEventListener('change', e => {
     const k = e.target.dataset.got;
@@ -545,16 +409,21 @@ function start() {
 
   // ---------- print pack: everything on one printable page ----------
   function stepsPage() {
-    return `<h2>Build steps</h2>` + steps.map((s, i) => {
-      const mine = plan.cuts.map(c => [c, plan.parts.filter(p => p.key === c.key && p.step === i + 1).length]).filter(([, q]) => q);
-      return `<div class="card pstep"><h3>${i + 1}. ${esc(s.title)}</h3><p>${esc(s.text)}</p>${s.tip ? `<p class="tip">${esc(s.tip)}</p>` : ''}` +
-        (mine.length ? `<p><b>Parts:</b> ${mine.map(([c, q]) => `${q}× ${esc(c.name)} (${cutLine(c)})`).join('; ')}</p>` : '') +
-        (s.tools ? `<p><b>Tools:</b> ${s.tools.map(esc).join(', ')}</p>` : '') + `</div>`;
+    let phase;
+    return steps.map((s, i) => {
+      const n = i + 1, rows = stepRows(n), pic = drawing(n);
+      return (s.phase && s.phase !== phase ? `<h2 class="${phase ? 'pb' : ''}">${esc(phase = s.phase)}</h2>` : i ? '' : '<h2>Build steps</h2>') +
+        `<div class="card pstep ${pic ? '' : 'nopic'}"><div><h3><span class="n">${n}</span>${esc(s.title)}</h3><p>${esc(s.text)}</p>${s.tip ? `<p class="tip">${esc(s.tip)}</p>` : ''}` +
+        (rows.length ? `<p><b>You need:</b> ${rows.map(r => `${r.qty}× ${esc(r.name)}${r.dims ? ` (${r.dims})` : ''}`).join('; ')}</p>` : '') +
+        (s.tools ? `<p><b>Tools:</b> ${s.tools.map(esc).join(', ')}</p>` : '') + `</div>${pic}</div>`;
     }).join('');
   }
   function allPage() {
+    const phases = [...new Set(steps.map(s => s.phase || 'Tools'))];
+    const tools = phases.map(ph => `<p><b>${esc(ph)}:</b> ${[...new Set(steps.filter(s => (s.phase || 'Tools') === ph).flatMap(s => s.tools || []))].map(esc).join(', ')}</p>`).join('');
     return `<h2>${esc(P.name)} <button onclick="print()">Print / save as PDF</button></h2><p>${esc(P.description || '')}</p>
-      <p><b>Overall size:</b> ${esc($('#size').textContent)}</p>${state.shot ? `<img class="shot" src="${state.shot}" alt="3D view of the project">` : `<p class="mute">To include a picture of the model, open the 3D Model tab, set up the view you want, then come back to Print Pack.</p>`}
+      <p><b>Overall size:</b> ${sizeText} &nbsp; <b>Parts:</b> ${real.length} &nbsp; <b>Steps:</b> ${steps.length} &nbsp; <b>Estimated materials:</b> ${money(plan.total)}</p>
+      ${drawing(0)}<h3>Tools you need</h3>${tools}
       <div class="pb">${stepsPage()}</div><div class="pb">${cutPage()}</div><div class="pb">${buyPage()}</div>`;
   }
 
@@ -569,15 +438,255 @@ function start() {
     if (state.view === 'all') content.innerHTML = allPage();
     paint();
   }
-  const route = () => {
-    const next = ['model', 'steps', 'cut', 'buy', 'all'].find(v => '#' + v === location.hash) || 'model';
-    // Leaving the 3D view: keep a picture of it, exactly as displayed, for the print pack.
-    if (stage.clientWidth && !['model', 'steps'].includes(next)) { draw(); state.shot = canvas.toDataURL('image/png'); }
-    state.view = next;
-    render();
-  };
+  const route = () => { state.view = ['model', 'steps', 'cut', 'buy', 'all'].find(v => '#' + v === location.hash) || 'model'; render(); };
+  try { init3d(); }
+  catch (e) { // no WebGL (blocked after GPU resets, or unsupported): everything except the 3D view still works
+    console.error(e);
+    $('#lostMsg').textContent = '3D graphics are not available in this browser right now. Steps, Cut List, Buy List and Print Pack still work. To get the 3D view back, quit and reopen the browser.';
+    $('#lost').hidden = false; $('#tools').hidden = true;
+  }
   addEventListener('hashchange', route);
   route();
+
+  // ---------- 3D view ----------
+  function init3d() {
+    const stage = $('#stage');
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(devicePixelRatio);
+    renderer.localClippingEnabled = true;
+    const canvas = renderer.domElement;
+    stage.prepend(canvas);
+    // The browser can drop the WebGL context (GPU reset, too many 3D tabs). Say so instead of showing a blank view.
+    canvas.addEventListener('webglcontextlost', () => $('#lost').hidden = false);
+    canvas.addEventListener('webglcontextrestored', () => location.reload());
+    const labels = new CSS2DRenderer();
+    labels.domElement.className = 'labels';
+    stage.append(labels.domElement);
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xebe5d9);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a66, 1.6));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+    sun.position.set(1, 2, 1.5);
+    scene.add(sun);
+    const persp = new THREE.PerspectiveCamera(35, 1, 1, 20000), ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 20000);
+    let camera = persp, orthoH = 100;
+    const controls = new OrbitControls(camera, canvas);
+    const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rad = THREE.MathUtils.degToRad;
+
+    const label = (text, pos, cls) => {
+      const el = document.createElement('div');
+      el.className = cls; el.textContent = text;
+      const o = new CSS2DObject(el);
+      o.position.copy(pos);
+      return o;
+    };
+    const clips = []; // section plane, shared by every part material
+    const edgeMat = new THREE.LineBasicMaterial({ color: 0x4a3b28, clippingPlanes: clips });
+    const meshes = plan.parts.map(p => {
+      const geo = new THREE.BoxGeometry(...p.size);
+      const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ roughness: .85, side: THREE.DoubleSide, clippingPlanes: clips }));
+      m.position.set(...p.pos.map((v, i) => v + p.size[i] / 2));
+      if (p.rot) m.rotation.set(...p.rot.map(rad)); // degrees, about the part's centre
+      m.userData = { part: p, base: m.position.clone(), edges: new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeMat), tag: label(`${p.name} ${fmt(p.len)}`, V(), 'tag') };
+      m.add(m.userData.edges, m.userData.tag);
+      scene.add(m);
+      return m;
+    });
+
+    const box = new THREE.Box3();
+    meshes.forEach(m => m.userData.part.ref || box.expandByObject(m)); // overall size = real wood only
+    const c = box.getCenter(V()), sz = box.getSize(V()), { min, max } = box;
+    const grid = Math.ceil(Math.max(sz.x, sz.z) * 2 / 12) * 12; // 1 ft squares
+    const floor = new THREE.GridHelper(grid, grid / 12, 0xc9bda8, 0xd9cfbd);
+    floor.position.set(c.x, min.y, c.z);
+    scene.add(floor);
+
+    const overall = new THREE.Group();
+    const dimLine = (a, b, text) => {
+      overall.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), new THREE.LineBasicMaterial({ color: 0xc2571a })));
+      overall.add(label(text, a.clone().lerp(b, .5), 'dim'));
+    };
+    const off = 4;
+    dimLine(V(min.x, min.y, max.z + off), V(max.x, min.y, max.z + off), fmt(sz.x));
+    dimLine(V(min.x - off, min.y, max.z), V(min.x - off, max.y, max.z), fmt(sz.y));
+    dimLine(V(max.x + off, min.y, min.z), V(max.x + off, min.y, max.z), fmt(sz.z));
+    scene.add(overall);
+
+    // 5 ft 9 in scale figure standing in front of the piece
+    const person = new THREE.Group(), skin = new THREE.MeshStandardMaterial({ color: 0x6f8696, transparent: true, opacity: .7 });
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(8, 39, 6, 16), skin), head = new THREE.Mesh(new THREE.SphereGeometry(5, 16, 12), skin);
+    body.position.y = 27.5; head.position.y = 64;
+    person.add(body, head);
+    person.position.set(c.x, min.y, max.z + 26);
+    person.visible = false;
+    scene.add(person);
+
+    // ----- camera -----
+    function frustum() {
+      const w = stage.clientWidth, h = stage.clientHeight;
+      if (!w || !h) return;
+      renderer.setSize(w, h); labels.setSize(w, h);
+      persp.aspect = w / h;
+      Object.assign(ortho, { left: -orthoH * w / h, right: orthoH * w / h, top: orthoH, bottom: -orthoH });
+      persp.updateProjectionMatrix(); ortho.updateProjectionMatrix();
+    }
+    function look(dir, b = box) {
+      const ctr = b.getCenter(V()), r = Math.max(b.getSize(V()).length() / 2, 6);
+      camera.position.copy(ctr).addScaledVector(V(...dir).normalize(), r / Math.sin(rad(persp.fov / 2)) * 1.15);
+      controls.target.copy(ctr);
+      orthoH = r * 1.15; ortho.zoom = 1; frustum();
+    }
+    fit = () => look(camera.position.clone().sub(controls.target).toArray(),
+      state.sel ? new THREE.Box3().setFromObject(meshes.find(m => m.userData.part === state.sel)) : box);
+    function setOrtho(on) {
+      const next = on ? ortho : persp;
+      if (next === camera) return;
+      next.position.copy(camera.position); next.quaternion.copy(camera.quaternion);
+      // ponytail: ortho zoom is not carried back to perspective distance; press F to refit after switching.
+      if (on) { orthoH = camera.position.distanceTo(controls.target) * Math.tan(rad(persp.fov / 2)); ortho.zoom = 1; }
+      camera = controls.object = next;
+      $('#proj').value = on ? '1' : '';
+      frustum();
+    }
+    look([1, .7, 1.3]);
+    new ResizeObserver(frustum).observe(stage);
+    const draw = () => { controls.update(); renderer.render(scene, camera); labels.render(scene, camera); };
+    renderer.setAnimationLoop(draw);
+
+    // ----- paint the model from state -----
+    const colorOf = p => p.ref || state.color === 'wood' ? p.m.color
+      : state.color === 'unit' ? PAL[groups.indexOf(p.group) % PAL.length] : `hsl(${p.step * 47 % 360}, 55%, 62%)`;
+    const shown = p => !state.off.has(p.group) && !state.hidden.has(p) && (!state.isolate || p.key === state.isolate);
+    const selDims = new THREE.Group();
+    paint = () => {
+      const stepMode = state.view === 'steps';
+      selDims.removeFromParent(); selDims.clear();
+      for (const m of meshes) {
+        const { part, base, edges, tag } = m.userData;
+        const ghost = stepMode && when(part, state.step) > state.step;
+        const cur = stepMode && when(part, state.step) === state.step;
+        const sel = state.sel && part.key === state.sel.key;
+        const mat = m.material;
+        m.visible = shown(part);
+        mat.color.set(colorOf(part));
+        mat.visible = state.style !== 'wire';
+        mat.opacity = ghost ? .05 : state.style === 'xray' ? .35 : 1;
+        mat.transparent = mat.opacity < 1; mat.depthWrite = !ghost; mat.needsUpdate = true;
+        mat.emissive.set(sel ? 0x1a6fc2 : cur ? 0xc2571a : 0);
+        mat.emissiveIntensity = .55;
+        edges.visible = !ghost;
+        tag.visible = state.tags && !ghost;
+        m.userData.ghost = ghost;
+        m.position.copy(base).addScaledVector(base.clone().sub(c), state.explode * 1.2);
+        if (part === state.sel && !ghost && m.visible) {
+          const [x, y, z] = part.size.map(v => v / 2);
+          selDims.add(label(fmt(part.size[0]), V(0, -y, z), 'dim sel'), label(fmt(part.size[1]), V(-x, 0, z), 'dim sel'), label(fmt(part.size[2]), V(x, -y, 0), 'dim sel'));
+          m.add(selDims);
+        }
+      }
+      overall.visible = state.dims && state.explode === 0;
+      clips.length = 0;
+      if (state.secAxis >= 0) {
+        const v = min.getComponent(state.secAxis) + sz.getComponent(state.secAxis) * state.secPos, s = state.secFlip ? 1 : -1;
+        clips.push(new THREE.Plane(V().setComponent(state.secAxis, s), -s * v));
+      }
+      edgeMat.needsUpdate = true;
+      $('#hint').textContent = state.measuring
+        ? 'Measure: click two points. Snaps to corners, edge midpoints and face centres. Esc clears.'
+        : 'Drag to orbit · scroll to zoom · right-drag to pan · click a part for its dimensions · double-click to zoom to it';
+      stage.classList.toggle('measuring', state.measuring);
+      $('#measure').classList.toggle('on', state.measuring);
+    };
+
+    // ----- picking, hover, measuring -----
+    const ray = new THREE.Raycaster();
+    function pick(e) {
+      const r = canvas.getBoundingClientRect();
+      ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), camera);
+      return ray.intersectObjects(meshes.filter(m => m.visible && !m.userData.ghost), false)
+        .find(h => clips.every(pl => pl.distanceToPoint(h.point) >= 0)); // ignore what the section cut away
+    }
+    function snap(hit) { // nearest corner / edge midpoint / face centre of the part, if close; else the raw point
+      const s = hit.object.userData.part.size, best = hit.point.clone();
+      let bd = camera.position.distanceTo(hit.point) * .025;
+      for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) for (const k of [-1, 0, 1]) {
+        const v = hit.object.localToWorld(V(i * s[0] / 2, j * s[1] / 2, k * s[2] / 2)), d = v.distanceTo(hit.point);
+        if (d < bd) { bd = d; best.copy(v); }
+      }
+      return best;
+    }
+    const measures = new THREE.Group(), cursorDot = label('', V(), 'pt');
+    const measMat = new THREE.LineBasicMaterial({ color: 0x14804a, depthTest: false });
+    let measStart = null;
+    cursorDot.visible = false;
+    scene.add(measures, cursorDot);
+    function measureClick(hit) {
+      const p = snap(hit);
+      measures.add(label('', p, 'pt'));
+      if (!measStart) { measStart = p; return; }
+      const d = p.clone().sub(measStart), line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([measStart, p]), measMat);
+      line.renderOrder = 10;
+      const axes = ['x', 'y', 'z'].filter(a => Math.abs(d[a]) > 1 / 32);
+      measures.add(line, label(fmt(d.length()) + (axes.length > 1 ? `  (${axes.map(a => `${a.toUpperCase()} ${fmt(Math.abs(d[a]))}`).join(', ')})` : ''), measStart.clone().lerp(p, .5), 'dim meas'));
+      measStart = null;
+    }
+    const clearMeasures = () => { measures.clear(); measStart = null; };
+
+    let down, moveEvt;
+    canvas.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
+    canvas.addEventListener('pointerup', e => {
+      if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return; // it was an orbit drag
+      const hit = pick(e);
+      if (state.measuring) { if (hit) measureClick(hit); return; }
+      state.sel = hit ? hit.object.userData.part : null;
+      render();
+    });
+    canvas.addEventListener('dblclick', () => { if (state.sel && !state.measuring) fit(); });
+    canvas.addEventListener('pointermove', e => { if (!moveEvt) requestAnimationFrame(hover); moveEvt = e; });
+    canvas.addEventListener('pointerleave', () => $('#tip').style.display = 'none');
+    function hover() {
+      const e = moveEvt, tip = $('#tip');
+      moveEvt = null;
+      const hit = e.buttons ? null : pick(e);
+      cursorDot.visible = !!(hit && state.measuring);
+      if (cursorDot.visible) cursorDot.position.copy(snap(hit));
+      tip.style.display = hit && !state.measuring ? 'block' : 'none';
+      if (hit && !state.measuring) {
+        const p = hit.object.userData.part, r = stage.getBoundingClientRect();
+        tip.textContent = `${p.name} · ${fmt(p.len)} × ${fmt(p.w)} × ${fmt(p.t)}`;
+        tip.style.left = e.clientX - r.left + 14 + 'px'; tip.style.top = e.clientY - r.top + 14 + 'px';
+      }
+    }
+
+    // ----- toolbar + keys -----
+    const set = (k, v) => { state[k] = v; paint(); };
+    $('#tools').addEventListener('click', e => { if (e.target.dataset.cam) look(e.target.dataset.cam.split(',').map(Number)); });
+    $('#fit').onclick = fit;
+    $('#proj').onchange = e => setOrtho(!!e.target.value);
+    $('#style').onchange = e => set('style', e.target.value);
+    $('#color').onchange = e => { state.color = e.target.value; render(); };
+    $('#explode').oninput = e => set('explode', +e.target.value);
+    $('#secAxis').onchange = e => set('secAxis', +e.target.value);
+    $('#secPos').oninput = e => set('secPos', +e.target.value);
+    $('#secFlip').onchange = e => set('secFlip', e.target.checked);
+    for (const k of ['dims', 'tags']) $('#' + k).onchange = e => set(k, e.target.checked);
+    $('#person').onchange = e => person.visible = e.target.checked;
+    const toggleMeasure = () => { state.measuring = !state.measuring; if (!state.measuring) clearMeasures(); cursorDot.visible = false; paint(); };
+    $('#measure').onclick = toggleMeasure;
+    $('#png').onclick = () => { draw(); download(`${id}.png`, canvas.toDataURL('image/png')); }; // labels are HTML, so not in the image
+    addEventListener('keydown', e => {
+      if (e.target.matches('input,select,textarea') || e.metaKey || e.ctrlKey || !['model', 'steps'].includes(state.view)) return;
+      const k = e.key.toLowerCase();
+      if (k === 'm') toggleMeasure();
+      if (k === 'f') fit();
+      if (k === 'h') act.hide();
+      if (k === 'i') act.isolate();
+      if (k === 'a') act.showall();
+      if (k === 'o') setOrtho(camera === persp);
+      if (k === 'x') { const o = [...$('#style').options].map(o => o.value); $('#style').value = o[(o.indexOf(state.style) + 1) % o.length]; set('style', $('#style').value); }
+      if (k === 'escape') { clearMeasures(); state.sel = null; render(); }
+    });
+  }
 }
 </script>
 </body>

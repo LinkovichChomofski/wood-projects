@@ -92,8 +92,8 @@ piece comes from which board or sheet, allowing 1/8" per saw cut. Downloads as C
 item, with quantity, estimated price and search links for Home Depot and Lowe's.
 Check-offs are remembered in the browser. Downloads as CSV, prints.
 
-**Print Pack**: one page with a picture of the model, every step, the cut list with
-cutting diagrams and the buy list. Print it, or choose "Save as PDF" in the print dialog.
+**Print Pack**: one page with a line drawing of the finished piece, every step with its own
+drawing, the tools needed, the cut list with cutting diagrams and the buy list. Print it, or choose "Save as PDF" in the print dialog.
 
 Keyboard: `M` measure, `F` fit, `H` hide, `I` isolate, `A` show all, `X` display style,
 `O` orthographic, `Esc` clear, `←` `→` steps.
@@ -148,6 +148,8 @@ the floor, `z` is depth with `0` at the back (the wall) increasing toward you.
 | `pos` | `[x, y, z]` of the box's minimum corner. |
 | `step` | 1-based index of the step that installs it. |
 | `group` | Optional unit name; the viewer can show, hide and colour by unit. |
+| `at` | Optional, flat-pack projects: the on-site step that installs the part (`step` is then when it is made). |
+| `asm` | Optional, flat-pack projects: name of the pre-built panel the part travels in. |
 | `rot` | Optional `[x, y, z]` rotation in degrees about the part's centre. |
 | `len` | Optional cut length, for a block shorter than it is wide. |
 | `overlapOk` | Optional; silences the overlap warning for intentional joinery such as dadoes. |
@@ -172,6 +174,10 @@ objects the piece must hold.
   tools: ['Drill/driver', 'Clamps', 'Square'],
   tip: 'Optional.' }
 ```
+
+Optional step fields: `phase` (a heading such as "At home" / "At the apartment"), `site: true`
+(this step happens after the move; see `at` above), `view: 'back'` (draw the step picture from
+behind) and `cutaway: true` (leave out parts in front so the inside shows).
 
 **Hardware** is everything that is not lumber or sheet goods. List every item.
 
