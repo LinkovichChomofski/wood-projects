@@ -47,6 +47,7 @@ body[data-view=home] :is(nav,#print){display:none}
 #tools details div{position:absolute;top:26px;right:0;width:250px;padding:10px 14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;z-index:5}
 kbd{font:600 11px ui-monospace,monospace;padding:1px 5px;border:1px solid var(--line);border-radius:4px;background:var(--bg)}
 #hint{position:absolute;bottom:10px;left:14px;color:var(--mute);font-size:12px}
+#lost:not([hidden]){position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:4px;background:#f3eee4e6;z-index:6}
 #tip{position:absolute;display:none;pointer-events:none;padding:3px 8px;border-radius:5px;background:var(--ink);color:#fff;font-size:12px;white-space:nowrap;z-index:4}
 
 #side{overflow:auto;padding:16px;background:var(--panel);border-left:1px solid var(--line)}
@@ -145,6 +146,7 @@ svg.stock text{text-anchor:middle;dominant-baseline:central;fill:var(--ink)}
       </div></details>
     </div>
     <div id="tip"></div>
+    <div id="lost" hidden><p>The 3D view lost its connection to the graphics card.</p><button onclick="location.reload()">Reload the 3D view</button></div>
     <div id="hint"></div>
   </div>
   <aside id="side"></aside>
@@ -192,11 +194,19 @@ function start() {
 
   // ---------- scene ----------
   const stage = $('#stage');
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ antialias: true }); }
+  catch (e) { // Chrome blocks WebGL for a site after repeated graphics resets
+    content.innerHTML = `<p class="warn"><b>The browser would not start 3D graphics for this page.</b><br>Chrome blocks 3D on a site after the graphics card resets a few times. Quit and reopen the browser, or wait a couple of minutes and open <a href="http://${location.hostname === 'localhost' ? '127.0.0.1' : 'localhost'}:${location.port}/${location.search}">the other local address</a>.</p>`;
+    return;
+  }
   renderer.setPixelRatio(devicePixelRatio);
   renderer.localClippingEnabled = true;
   const canvas = renderer.domElement;
   stage.prepend(canvas);
+  // The browser can drop the WebGL context (GPU reset, too many 3D tabs). Say so instead of showing a blank view.
+  canvas.addEventListener('webglcontextlost', () => $('#lost').hidden = false);
+  canvas.addEventListener('webglcontextrestored', () => location.reload());
   const labels = new CSS2DRenderer();
   labels.domElement.className = 'labels';
   stage.append(labels.domElement);
@@ -288,18 +298,6 @@ function start() {
     frustum();
   }
   look([1, .7, 1.3]);
-  function snapshot() { // image of the model as currently displayed, for the print pack (works while the stage is hidden)
-    const w = 1400, h = 900;
-    renderer.setSize(w, h, false);
-    persp.aspect = w / h;
-    Object.assign(ortho, { left: -orthoH * w / h, right: orthoH * w / h, top: orthoH, bottom: -orthoH });
-    persp.updateProjectionMatrix(); ortho.updateProjectionMatrix();
-    controls.update(); // aims the camera; the animation loop may not have run yet
-    renderer.render(scene, camera);
-    const url = canvas.toDataURL('image/png');
-    frustum();
-    return url;
-  }
   new ResizeObserver(frustum).observe(stage);
   const draw = () => { controls.update(); renderer.render(scene, camera); labels.render(scene, camera); };
   renderer.setAnimationLoop(draw);
@@ -555,9 +553,8 @@ function start() {
     }).join('');
   }
   function allPage() {
-    paint();
     return `<h2>${esc(P.name)} <button onclick="print()">Print / save as PDF</button></h2><p>${esc(P.description || '')}</p>
-      <p><b>Overall size:</b> ${esc($('#size').textContent)}</p><img class="shot" src="${snapshot()}" alt="3D view of the project">
+      <p><b>Overall size:</b> ${esc($('#size').textContent)}</p>${state.shot ? `<img class="shot" src="${state.shot}" alt="3D view of the project">` : `<p class="mute">To include a picture of the model, open the 3D Model tab, set up the view you want, then come back to Print Pack.</p>`}
       <div class="pb">${stepsPage()}</div><div class="pb">${cutPage()}</div><div class="pb">${buyPage()}</div>`;
   }
 
@@ -572,7 +569,13 @@ function start() {
     if (state.view === 'all') content.innerHTML = allPage();
     paint();
   }
-  const route = () => { state.view = ['model', 'steps', 'cut', 'buy', 'all'].find(v => '#' + v === location.hash) || 'model'; render(); };
+  const route = () => {
+    const next = ['model', 'steps', 'cut', 'buy', 'all'].find(v => '#' + v === location.hash) || 'model';
+    // Leaving the 3D view: keep a picture of it, exactly as displayed, for the print pack.
+    if (stage.clientWidth && !['model', 'steps'].includes(next)) { draw(); state.shot = canvas.toDataURL('image/png'); }
+    state.view = next;
+    render();
+  };
   addEventListener('hashchange', route);
   route();
 }
