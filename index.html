@@ -101,7 +101,11 @@ svg.stock text{text-anchor:middle;dominant-baseline:central;fill:var(--ink)}
 .home a{display:block;padding:18px;background:var(--panel);border:1px solid var(--line);border-radius:10px;color:inherit;text-decoration:none}
 .home a:hover{border-color:var(--acc)}
 .home b{font-size:17px}
-@media print{header nav,#print,#page h2 button{display:none}body{background:#fff;display:block}#page{overflow:visible;padding:0}tr{break-inside:avoid}svg.stock{break-inside:avoid}}
+.shot{display:block;width:100%;border:1px solid var(--line);border-radius:8px}
+.pstep{background:var(--panel);break-inside:avoid}
+.pstep h3{margin:0 0 6px;font-size:16px}
+.pstep p{margin:6px 0}
+@media print{html,body{height:auto}.pb{break-before:page}header nav,#print,#page h2 button{display:none}body{background:#fff;display:block}#page{overflow:visible;padding:0}tr{break-inside:avoid}svg.stock{break-inside:avoid}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script src="plan.js"></script>
@@ -112,7 +116,7 @@ svg.stock text{text-anchor:middle;dominant-baseline:central;fill:var(--ink)}
   <h1><a href="index.html">Wood Projects</a><span id="title"></span></h1>
   <span class="size" id="size"></span>
   <nav>
-    <a href="#model">3D Model</a><a href="#steps">Steps</a><a href="#cut">Cut List</a><a href="#buy">Buy List</a>
+    <a href="#model">3D Model</a><a href="#steps">Steps</a><a href="#cut">Cut List</a><a href="#buy">Buy List</a><a href="#all">Print Pack</a>
   </nav>
   <button id="print" onclick="print()">Print</button>
 </header>
@@ -284,6 +288,18 @@ function start() {
     frustum();
   }
   look([1, .7, 1.3]);
+  function snapshot() { // image of the model as currently displayed, for the print pack (works while the stage is hidden)
+    const w = 1400, h = 900;
+    renderer.setSize(w, h, false);
+    persp.aspect = w / h;
+    Object.assign(ortho, { left: -orthoH * w / h, right: orthoH * w / h, top: orthoH, bottom: -orthoH });
+    persp.updateProjectionMatrix(); ortho.updateProjectionMatrix();
+    controls.update(); // aims the camera; the animation loop may not have run yet
+    renderer.render(scene, camera);
+    const url = canvas.toDataURL('image/png');
+    frustum();
+    return url;
+  }
   new ResizeObserver(frustum).observe(stage);
   const draw = () => { controls.update(); renderer.render(scene, camera); labels.render(scene, camera); };
   renderer.setAnimationLoop(draw);
@@ -529,6 +545,22 @@ function start() {
     if (kind === 'buy') download(`${id}-buy-list.csv`, csv([['Section', 'Item', 'Qty', 'Est. each', 'Est. total', 'Note'], ...plan.buy.map(l => [l.group, l.name, l.qty, l.each, l.qty * l.each, l.note || ''])]));
   });
 
+  // ---------- print pack: everything on one printable page ----------
+  function stepsPage() {
+    return `<h2>Build steps</h2>` + steps.map((s, i) => {
+      const mine = plan.cuts.map(c => [c, plan.parts.filter(p => p.key === c.key && p.step === i + 1).length]).filter(([, q]) => q);
+      return `<div class="card pstep"><h3>${i + 1}. ${esc(s.title)}</h3><p>${esc(s.text)}</p>${s.tip ? `<p class="tip">${esc(s.tip)}</p>` : ''}` +
+        (mine.length ? `<p><b>Parts:</b> ${mine.map(([c, q]) => `${q}× ${esc(c.name)} (${cutLine(c)})`).join('; ')}</p>` : '') +
+        (s.tools ? `<p><b>Tools:</b> ${s.tools.map(esc).join(', ')}</p>` : '') + `</div>`;
+    }).join('');
+  }
+  function allPage() {
+    paint();
+    return `<h2>${esc(P.name)} <button onclick="print()">Print / save as PDF</button></h2><p>${esc(P.description || '')}</p>
+      <p><b>Overall size:</b> ${esc($('#size').textContent)}</p><img class="shot" src="${snapshot()}" alt="3D view of the project">
+      <div class="pb">${stepsPage()}</div><div class="pb">${cutPage()}</div><div class="pb">${buyPage()}</div>`;
+  }
+
   // ---------- routing ----------
   function render() {
     document.body.dataset.view = state.view;
@@ -537,9 +569,10 @@ function start() {
     if (state.view === 'steps') side.innerHTML = stepsSide();
     if (state.view === 'cut') content.innerHTML = cutPage();
     if (state.view === 'buy') content.innerHTML = buyPage();
+    if (state.view === 'all') content.innerHTML = allPage();
     paint();
   }
-  const route = () => { state.view = ['model', 'steps', 'cut', 'buy'].find(v => '#' + v === location.hash) || 'model'; render(); };
+  const route = () => { state.view = ['model', 'steps', 'cut', 'buy', 'all'].find(v => '#' + v === location.hash) || 'model'; render(); };
   addEventListener('hashchange', route);
   route();
 }

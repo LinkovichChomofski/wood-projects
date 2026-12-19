@@ -92,6 +92,9 @@ piece comes from which board or sheet, allowing 1/8" per saw cut. Downloads as C
 item, with quantity, estimated price and search links for Home Depot and Lowe's.
 Check-offs are remembered in the browser. Downloads as CSV, prints.
 
+**Print Pack**: one page with a picture of the model, every step, the cut list with
+cutting diagrams and the buy list. Print it, or choose "Save as PDF" in the print dialog.
+
 Keyboard: `M` measure, `F` fit, `H` hide, `I` isolate, `A` show all, `X` display style,
 `O` orthographic, `Esc` clear, `←` `→` steps.
 
