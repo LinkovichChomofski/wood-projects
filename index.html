@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wood Projects</title>
+<style>
+:root{--bg:#f3eee4;--panel:#fffdf8;--ink:#2a241c;--mute:#7a6f60;--line:#dcd2c0;--acc:#c2571a;--sel:#1a6fc2}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:20px;padding:10px 18px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:17px;margin:0}
+header h1 a{color:inherit;text-decoration:none}
+header .size{color:var(--mute);font-variant-numeric:tabular-nums}
+nav{display:flex;gap:4px;margin-left:auto}
+nav a{padding:6px 14px;border-radius:6px;color:var(--ink);text-decoration:none;font-weight:500}
+nav a:hover{background:var(--bg)}
+nav a.on{background:var(--ink);color:var(--panel)}
+button,select{font:inherit;padding:4px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover,select:hover{border-color:var(--ink)}
+button.on{background:var(--sel);border-color:var(--sel);color:#fff}
+main{flex:1;min-height:0;display:grid}
+body[data-view=model] main{grid-template-columns:1fr 340px}
+body[data-view=steps] main{grid-template-columns:430px 1fr}
+body[data-view=steps] #side{order:-1;border-left:0;border-right:1px solid var(--line)}
+body:not([data-view=model]):not([data-view=steps]) :is(#stage,#side),
+body:is([data-view=model],[data-view=steps]) :is(#page,#print){display:none}
+body[data-view=home] :is(nav,#print){display:none}
+
+#stage{position:relative;min-width:0;min-height:0;overflow:hidden}
+#stage canvas{display:block}
+#stage.measuring canvas{cursor:crosshair}
+.labels{position:absolute;top:0;left:0;pointer-events:none}
+.dim,.tag{font:600 12px system-ui;padding:1px 6px;border-radius:4px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dim{background:var(--acc);color:#fff}
+.dim.sel{background:var(--sel)}
+.dim.meas{background:#14804a}
+.tag{background:#fffdf8d9;color:var(--ink);border:1px solid var(--line);font-weight:500;font-size:11px}
+.pt{width:9px;height:9px;border-radius:50%;background:#14804a;border:2px solid #fff}
+#tools{position:absolute;top:12px;left:12px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px 12px;background:#fffdf8ee;border:1px solid var(--line);border-radius:8px;max-width:calc(100% - 24px);font-size:13px}
+#tools label{display:flex;align-items:center;gap:5px;color:var(--mute)}
+#tools button,#tools select{font-size:13px;padding:3px 8px}
+#tools input[type=range]{width:90px}
+#tools details{position:relative}
+#tools summary{cursor:pointer;color:var(--mute)}
+#tools details div{position:absolute;top:26px;right:0;width:250px;padding:10px 14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;z-index:5}
+kbd{font:600 11px ui-monospace,monospace;padding:1px 5px;border:1px solid var(--line);border-radius:4px;background:var(--bg)}
+#hint{position:absolute;bottom:10px;left:14px;color:var(--mute);font-size:12px}
+#tip{position:absolute;display:none;pointer-events:none;padding:3px 8px;border-radius:5px;background:var(--ink);color:#fff;font-size:12px;white-space:nowrap;z-index:4}
+
+#side{overflow:auto;padding:16px;background:var(--panel);border-left:1px solid var(--line)}
+#side h3{margin:18px 0 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+#side h3:first-child{margin-top:0}
+.card{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:8px}
+.card h2{margin:0 0 6px;font-size:16px}
+.acts{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.acts button{font-size:13px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:0}
+dt{color:var(--mute)} dd{margin:0;font-variant-numeric:tabular-nums}
+ul.parts{list-style:none;margin:0;padding:0}
+ul.parts li{display:flex;gap:8px;padding:6px 8px;border-radius:6px;cursor:pointer}
+ul.parts li:hover{background:var(--bg)}
+ul.parts li.on{background:var(--sel);color:#fff}
+ul.parts li.on .mute{color:#dbeafe}
+ul.parts b{min-width:26px}
+ul.parts li>span:last-child{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap}
+ul.parts label{display:flex;gap:8px;align-items:center;cursor:pointer}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px}
+.mute{color:var(--mute)}
+.step{cursor:pointer}
+.step h2{display:flex;gap:10px;align-items:baseline}
+.step .n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:13px}
+.step.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc);cursor:default}
+.step.on .n{background:var(--acc);color:#fff}
+.step.done{opacity:.6}
+.step p{margin:8px 0}
+.tip{background:#fbf1dc;border-left:3px solid var(--acc);padding:6px 10px;border-radius:0 6px 6px 0}
+.stepnav{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.stepnav span{margin:0 auto;color:var(--mute)}
+
+#page{overflow:auto;padding:28px 18px 60px}
+#page>div{max-width:980px;margin:0 auto}
+#page h2{margin:32px 0 10px;font-size:19px;display:flex;gap:12px;align-items:center}
+#page h2:first-child{margin-top:0}
+#page h2 button{margin-left:auto;font-size:13px;font-weight:400}
+table{border-collapse:collapse;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+th,td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--line)}
+th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.group td{background:var(--bg);font-weight:600}
+tr.total td{font-weight:700;border-bottom:0}
+tr.got td:not(:first-child){text-decoration:line-through;color:var(--mute)}
+td a{margin-right:10px;color:var(--acc)}
+svg.stock{display:block;width:100%;margin:6px 0 14px;background:var(--panel);border:1px solid var(--line)}
+svg.stock rect{fill:#e9d3a6;stroke:var(--ink);stroke-width:.15}
+svg.stock rect.waste{fill:#00000012;stroke-dasharray:.8}
+svg.stock text{text-anchor:middle;dominant-baseline:central;fill:var(--ink)}
+.warn{background:#fde8e4;border:1px solid #d9634a;border-radius:8px;padding:8px 14px;margin:0 0 16px}
+.home{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.home a{display:block;padding:18px;background:var(--panel);border:1px solid var(--line);border-radius:10px;color:inherit;text-decoration:none}
+.home a:hover{border-color:var(--acc)}
+.home b{font-size:17px}
+@media print{header nav,#print,#page h2 button{display:none}body{background:#fff;display:block}#page{overflow:visible;padding:0}tr{break-inside:avoid}svg.stock{break-inside:avoid}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script src="plan.js"></script>
+<script src="projects/index.js"></script>
+</head>
+<body data-view="home">
+<header>
+  <h1><a href="index.html">Wood Projects</a><span id="title"></span></h1>
+  <span class="size" id="size"></span>
+  <nav>
+    <a href="#model">3D Model</a><a href="#steps">Steps</a><a href="#cut">Cut List</a><a href="#buy">Buy List</a>
+  </nav>
+  <button id="print" onclick="print()">Print</button>
+</header>
+<main>
+  <div id="stage">
+    <div id="tools">
+      <span><button data-cam="1,.7,1.3">Iso</button> <button data-cam="0,0,1">Front</button> <button data-cam="1,0,0">Right</button> <button data-cam="0,1,.001">Top</button> <button data-cam="-1,.7,-1.3">Back</button> <button id="fit" title="Zoom to fit (F)">Fit</button></span>
+      <select id="proj" title="Projection (O)"><option value="">Perspective</option><option value="1">Orthographic</option></select>
+      <select id="style" title="Display style (X)"><option value="shaded">Shaded</option><option value="xray">X-ray</option><option value="wire">Wireframe</option></select>
+      <label>Colour <select id="color"><option value="wood">Material</option><option value="unit">Unit</option><option value="step">Build step</option></select></label>
+      <label>Explode <input type="range" id="explode" min="0" max="1" step="0.01" value="0"></label>
+      <label>Section <select id="secAxis"><option value="-1">Off</option><option value="0">Left/right</option><option value="1">Up/down</option><option value="2">Front/back</option></select>
+        <input type="range" id="secPos" min="0" max="1" step="0.005" value="0.5"> <input type="checkbox" id="secFlip" title="Flip which side is cut away"></label>
+      <label><input type="checkbox" id="dims" checked> Overall dims</label>
+      <label><input type="checkbox" id="tags"> Part labels</label>
+      <label><input type="checkbox" id="person"> Person</label>
+      <button id="measure" title="Tape measure (M)">Measure</button>
+      <button id="png" title="Save the current view as an image">Save PNG</button>
+      <details><summary>Keys</summary><div>
+        <kbd>M</kbd> measure &nbsp; <kbd>F</kbd> fit / zoom to selection<br>
+        <kbd>H</kbd> hide part &nbsp; <kbd>I</kbd> isolate &nbsp; <kbd>A</kbd> show all<br>
+        <kbd>X</kbd> display style &nbsp; <kbd>O</kbd> ortho / perspective<br>
+        <kbd>Esc</kbd> clear selection and measurements<br>
+        <kbd>←</kbd> <kbd>→</kbd> previous / next step<br>
+        Double-click a part to zoom to it
+      </div></details>
+    </div>
+    <div id="tip"></div>
+    <div id="hint"></div>
+  </div>
+  <aside id="side"></aside>
+  <div id="page"><div id="content"></div></div>
+</main>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const { fmt } = Plan;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const money = n => '$' + n.toFixed(2);
+const content = $('#content'), side = $('#side');
+const download = (name, href) => Object.assign(document.createElement('a'), { download: name, href }).click();
+const csv = rows => 'data:text/csv;charset=utf-8,' + encodeURIComponent(rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n'));
+
+const id = new URLSearchParams(location.search).get('p');
+const entry = PROJECTS.find(p => p.id === id); // only load files listed in the index
+if (!entry) {
+  content.innerHTML = `<h2>Projects</h2><div class="home">${PROJECTS.map(p =>
+    `<a href="?p=${esc(p.id)}#model"><b>${esc(p.name)}</b><br><span class="mute">${esc(p.blurb || '')}</span></a>`).join('')}</div>`;
+} else {
+  const s = document.createElement('script');
+  s.src = `projects/${id}.js`;
+  s.onload = start;
+  s.onerror = () => content.innerHTML = `<p class="warn">Could not load projects/${esc(id)}.js</p>`;
+  document.head.append(s);
+}
+
+function start() {
+  const P = PROJECT;
+  let plan;
+  try { plan = Plan.build(P); }
+  catch (e) { content.innerHTML = `<p class="warn">Project error: ${esc(e.message)}</p>`; return; }
+  document.title = P.name;
+  $('#title').textContent = ' / ' + P.name;
+  const steps = P.steps || [];
+  plan.parts.forEach(p => p.group ??= 'Model');
+  const groups = [...new Set(plan.parts.map(p => p.group))];
+  const state = { view: 'model', step: 1, sel: null, explode: 0, dims: true, tags: false, style: 'shaded', color: 'wood',
+    secAxis: -1, secPos: .5, secFlip: false, measuring: false, hidden: new Set(), off: new Set(), isolate: null, playing: 0 };
+
+  // ---------- scene ----------
+  const stage = $('#stage');
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(devicePixelRatio);
+  renderer.localClippingEnabled = true;
+  const canvas = renderer.domElement;
+  stage.prepend(canvas);
+  const labels = new CSS2DRenderer();
+  labels.domElement.className = 'labels';
+  stage.append(labels.domElement);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xebe5d9);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a66, 1.6));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+  sun.position.set(1, 2, 1.5);
+  scene.add(sun);
+  const persp = new THREE.PerspectiveCamera(35, 1, 1, 20000), ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 20000);
+  let camera = persp, orthoH = 100;
+  const controls = new OrbitControls(camera, canvas);
+  const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rad = THREE.MathUtils.degToRad;
+
+  const label = (text, pos, cls) => {
+    const el = document.createElement('div');
+    el.className = cls; el.textContent = text;
+    const o = new CSS2DObject(el);
+    o.position.copy(pos);
+    return o;
+  };
+  const clips = []; // section plane, shared by every part material
+  const edgeMat = new THREE.LineBasicMaterial({ color: 0x4a3b28, clippingPlanes: clips });
+  const meshes = plan.parts.map(p => {
+    const geo = new THREE.BoxGeometry(...p.size);
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ roughness: .85, side: THREE.DoubleSide, clippingPlanes: clips }));
+    m.position.set(...p.pos.map((v, i) => v + p.size[i] / 2));
+    if (p.rot) m.rotation.set(...p.rot.map(rad)); // degrees, about the part's centre
+    m.userData = { part: p, base: m.position.clone(), edges: new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeMat), tag: label(`${p.name} ${fmt(p.len)}`, V(), 'tag') };
+    m.add(m.userData.edges, m.userData.tag);
+    scene.add(m);
+    return m;
+  });
+
+  const box = new THREE.Box3();
+  meshes.forEach(m => m.userData.part.ref || box.expandByObject(m)); // overall size = real wood only
+  const c = box.getCenter(V()), sz = box.getSize(V()), { min, max } = box;
+  $('#size').textContent = `${fmt(sz.x)} W × ${fmt(sz.y)} H × ${fmt(sz.z)} D`;
+  const grid = Math.ceil(Math.max(sz.x, sz.z) * 2 / 12) * 12; // 1 ft squares
+  const floor = new THREE.GridHelper(grid, grid / 12, 0xc9bda8, 0xd9cfbd);
+  floor.position.set(c.x, min.y, c.z);
+  scene.add(floor);
+
+  const overall = new THREE.Group();
+  const dimLine = (a, b, text) => {
+    overall.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), new THREE.LineBasicMaterial({ color: 0xc2571a })));
+    overall.add(label(text, a.clone().lerp(b, .5), 'dim'));
+  };
+  const off = 4;
+  dimLine(V(min.x, min.y, max.z + off), V(max.x, min.y, max.z + off), fmt(sz.x));
+  dimLine(V(min.x - off, min.y, max.z), V(min.x - off, max.y, max.z), fmt(sz.y));
+  dimLine(V(max.x + off, min.y, min.z), V(max.x + off, min.y, max.z), fmt(sz.z));
+  scene.add(overall);
+
+  // 5 ft 9 in scale figure standing in front of the piece
+  const person = new THREE.Group(), skin = new THREE.MeshStandardMaterial({ color: 0x6f8696, transparent: true, opacity: .7 });
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(8, 39, 6, 16), skin), head = new THREE.Mesh(new THREE.SphereGeometry(5, 16, 12), skin);
+  body.position.y = 27.5; head.position.y = 64;
+  person.add(body, head);
+  person.position.set(c.x, min.y, max.z + 26);
+  person.visible = false;
+  scene.add(person);
+
+  // ---------- camera ----------
+  function frustum() {
+    const w = stage.clientWidth, h = stage.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h); labels.setSize(w, h);
+    persp.aspect = w / h;
+    Object.assign(ortho, { left: -orthoH * w / h, right: orthoH * w / h, top: orthoH, bottom: -orthoH });
+    persp.updateProjectionMatrix(); ortho.updateProjectionMatrix();
+  }
+  function look(dir, b = box) {
+    const ctr = b.getCenter(V()), r = Math.max(b.getSize(V()).length() / 2, 6);
+    camera.position.copy(ctr).addScaledVector(V(...dir).normalize(), r / Math.sin(rad(persp.fov / 2)) * 1.15);
+    controls.target.copy(ctr);
+    orthoH = r * 1.15; ortho.zoom = 1; frustum();
+  }
+  const fit = () => look(camera.position.clone().sub(controls.target).toArray(),
+    state.sel ? new THREE.Box3().setFromObject(meshes.find(m => m.userData.part === state.sel)) : box);
+  function setOrtho(on) {
+    const next = on ? ortho : persp;
+    if (next === camera) return;
+    next.position.copy(camera.position); next.quaternion.copy(camera.quaternion);
+    // ponytail: ortho zoom is not carried back to perspective distance; press F to refit after switching.
+    if (on) { orthoH = camera.position.distanceTo(controls.target) * Math.tan(rad(persp.fov / 2)); ortho.zoom = 1; }
+    camera = controls.object = next;
+    $('#proj').value = on ? '1' : '';
+    frustum();
+  }
+  look([1, .7, 1.3]);
+  new ResizeObserver(frustum).observe(stage);
+  const draw = () => { controls.update(); renderer.render(scene, camera); labels.render(scene, camera); };
+  renderer.setAnimationLoop(draw);
+
+  // ---------- paint the model from state ----------
+  const PAL = ['#d9a05b', '#7fa6c9', '#9cc08b', '#c98fb0', '#c9c27f', '#8fc9c0'];
+  const colorOf = p => p.ref || state.color === 'wood' ? p.m.color
+    : state.color === 'unit' ? PAL[groups.indexOf(p.group) % PAL.length] : `hsl(${p.step * 47 % 360}, 55%, 62%)`;
+  const shown = p => !state.off.has(p.group) && !state.hidden.has(p) && (!state.isolate || p.key === state.isolate);
+  const selDims = new THREE.Group();
+  function paint() {
+    const stepMode = state.view === 'steps';
+    selDims.removeFromParent(); selDims.clear();
+    for (const m of meshes) {
+      const { part, base, edges, tag } = m.userData;
+      const ghost = stepMode && part.step > state.step;
+      const cur = stepMode && part.step === state.step;
+      const sel = state.sel && part.key === state.sel.key;
+      const mat = m.material;
+      m.visible = shown(part);
+      mat.color.set(colorOf(part));
+      mat.visible = state.style !== 'wire';
+      mat.opacity = ghost ? .05 : state.style === 'xray' ? .35 : 1;
+      mat.transparent = mat.opacity < 1; mat.depthWrite = !ghost; mat.needsUpdate = true;
+      mat.emissive.set(sel ? 0x1a6fc2 : cur ? 0xc2571a : 0);
+      mat.emissiveIntensity = .55;
+      edges.visible = !ghost;
+      tag.visible = state.tags && !ghost;
+      m.userData.ghost = ghost;
+      m.position.copy(base).addScaledVector(base.clone().sub(c), state.explode * 1.2);
+      if (part === state.sel && !ghost && m.visible) {
+        const [x, y, z] = part.size.map(v => v / 2);
+        selDims.add(label(fmt(part.size[0]), V(0, -y, z), 'dim sel'), label(fmt(part.size[1]), V(-x, 0, z), 'dim sel'), label(fmt(part.size[2]), V(x, -y, 0), 'dim sel'));
+        m.add(selDims);
+      }
+    }
+    overall.visible = state.dims && state.explode === 0;
+    clips.length = 0;
+    if (state.secAxis >= 0) {
+      const v = min.getComponent(state.secAxis) + sz.getComponent(state.secAxis) * state.secPos, s = state.secFlip ? 1 : -1;
+      clips.push(new THREE.Plane(V().setComponent(state.secAxis, s), -s * v));
+    }
+    edgeMat.needsUpdate = true;
+    $('#hint').textContent = state.measuring
+      ? 'Measure: click two points. Snaps to corners, edge midpoints and face centres. Esc clears.'
+      : 'Drag to orbit · scroll to zoom · right-drag to pan · click a part for its dimensions · double-click to zoom to it';
+    stage.classList.toggle('measuring', state.measuring);
+    $('#measure').classList.toggle('on', state.measuring);
+  }
+
+  // ---------- picking, hover, measuring ----------
+  const ray = new THREE.Raycaster();
+  function pick(e) {
+    const r = canvas.getBoundingClientRect();
+    ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), camera);
+    return ray.intersectObjects(meshes.filter(m => m.visible && !m.userData.ghost), false)
+      .find(h => clips.every(pl => pl.distanceToPoint(h.point) >= 0)); // ignore what the section cut away
+  }
+  function snap(hit) { // nearest corner / edge midpoint / face centre of the part, if close; else the raw point
+    const s = hit.object.userData.part.size, best = hit.point.clone();
+    let bd = camera.position.distanceTo(hit.point) * .025;
+    for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) for (const k of [-1, 0, 1]) {
+      const v = hit.object.localToWorld(V(i * s[0] / 2, j * s[1] / 2, k * s[2] / 2)), d = v.distanceTo(hit.point);
+      if (d < bd) { bd = d; best.copy(v); }
+    }
+    return best;
+  }
+  const measures = new THREE.Group(), cursorDot = label('', V(), 'pt');
+  const measMat = new THREE.LineBasicMaterial({ color: 0x14804a, depthTest: false });
+  let measStart = null;
+  cursorDot.visible = false;
+  scene.add(measures, cursorDot);
+  function measureClick(hit) {
+    const p = snap(hit);
+    measures.add(label('', p, 'pt'));
+    if (!measStart) { measStart = p; return; }
+    const d = p.clone().sub(measStart), line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([measStart, p]), measMat);
+    line.renderOrder = 10;
+    const axes = ['x', 'y', 'z'].filter(a => Math.abs(d[a]) > 1 / 32);
+    measures.add(line, label(fmt(d.length()) + (axes.length > 1 ? `  (${axes.map(a => `${a.toUpperCase()} ${fmt(Math.abs(d[a]))}`).join(', ')})` : ''), measStart.clone().lerp(p, .5), 'dim meas'));
+    measStart = null;
+  }
+  const clearMeasures = () => { measures.clear(); measStart = null; };
+
+  let down, moveEvt;
+  canvas.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
+  canvas.addEventListener('pointerup', e => {
+    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return; // it was an orbit drag
+    const hit = pick(e);
+    if (state.measuring) { if (hit) measureClick(hit); return; }
+    state.sel = hit ? hit.object.userData.part : null;
+    render();
+  });
+  canvas.addEventListener('dblclick', () => { if (state.sel && !state.measuring) fit(); });
+  canvas.addEventListener('pointermove', e => { if (!moveEvt) requestAnimationFrame(hover); moveEvt = e; });
+  canvas.addEventListener('pointerleave', () => $('#tip').style.display = 'none');
+  function hover() {
+    const e = moveEvt, tip = $('#tip');
+    moveEvt = null;
+    const hit = e.buttons ? null : pick(e);
+    cursorDot.visible = !!(hit && state.measuring);
+    if (cursorDot.visible) cursorDot.position.copy(snap(hit));
+    tip.style.display = hit && !state.measuring ? 'block' : 'none';
+    if (hit && !state.measuring) {
+      const p = hit.object.userData.part, r = stage.getBoundingClientRect();
+      tip.textContent = `${p.name} · ${fmt(p.len)} × ${fmt(p.w)} × ${fmt(p.t)}`;
+      tip.style.left = e.clientX - r.left + 14 + 'px'; tip.style.top = e.clientY - r.top + 14 + 'px';
+    }
+  }
+
+  // ---------- toolbar + keys ----------
+  const set = (k, v) => { state[k] = v; paint(); };
+  $('#tools').addEventListener('click', e => { if (e.target.dataset.cam) look(e.target.dataset.cam.split(',').map(Number)); });
+  $('#fit').onclick = fit;
+  $('#proj').onchange = e => setOrtho(!!e.target.value);
+  $('#style').onchange = e => set('style', e.target.value);
+  $('#color').onchange = e => { state.color = e.target.value; render(); };
+  $('#explode').oninput = e => set('explode', +e.target.value);
+  $('#secAxis').onchange = e => set('secAxis', +e.target.value);
+  $('#secPos').oninput = e => set('secPos', +e.target.value);
+  $('#secFlip').onchange = e => set('secFlip', e.target.checked);
+  for (const k of ['dims', 'tags']) $('#' + k).onchange = e => set(k, e.target.checked);
+  $('#person').onchange = e => person.visible = e.target.checked;
+  const toggleMeasure = () => { state.measuring = !state.measuring; if (!state.measuring) clearMeasures(); cursorDot.visible = false; paint(); };
+  $('#measure').onclick = toggleMeasure;
+  $('#png').onclick = () => { draw(); download(`${id}.png`, canvas.toDataURL('image/png')); }; // labels are HTML, so not in the image
+  const act = {
+    hide() { if (state.sel) { state.hidden.add(state.sel); state.sel = null; render(); } },
+    isolate() { if (state.sel) { state.isolate = state.sel.key; render(); } },
+    showall() { state.hidden.clear(); state.off.clear(); state.isolate = null; render(); },
+    zoom: fit,
+    play() {
+      clearInterval(state.playing);
+      state.playing = state.playing ? 0 : setInterval(() => state.step < steps.length ? setStep(state.step + 1) : act.play(), 1400);
+      if (state.playing && state.step === steps.length) setStep(1); else render();
+    },
+  };
+  addEventListener('keydown', e => {
+    if (e.target.matches('input,select,textarea') || e.metaKey || e.ctrlKey || !['model', 'steps'].includes(state.view)) return;
+    const k = e.key.toLowerCase();
+    if (k === 'm') toggleMeasure();
+    if (k === 'f') fit();
+    if (k === 'h') act.hide();
+    if (k === 'i') act.isolate();
+    if (k === 'a') act.showall();
+    if (k === 'o') setOrtho(camera === persp);
+    if (k === 'x') { const o = [...$('#style').options].map(o => o.value); $('#style').value = o[(o.indexOf(state.style) + 1) % o.length]; set('style', $('#style').value); }
+    if (k === 'escape') { clearMeasures(); state.sel = null; render(); }
+    if (state.view === 'steps' && k === 'arrowright') setStep(state.step + 1);
+    if (state.view === 'steps' && k === 'arrowleft') setStep(state.step - 1);
+  });
+
+  // ---------- side panels ----------
+  const cutLine = c => `${fmt(c.len)} × ${fmt(c.w)} × ${fmt(c.t)}`;
+  const partRow = (c, qty = c.qty) => `<li data-key="${esc(c.key)}" class="${state.sel?.key === c.key ? 'on' : ''}"><b>${qty}×</b><span>${esc(c.name)}<br><span class="mute">${esc(c.m.label)}</span></span><span>${cutLine(c)}</span></li>`;
+
+  function modelSide() {
+    const s = state.sel, cut = s && plan.cuts.find(c => c.key === s.key);
+    const anyHidden = state.hidden.size || state.off.size || state.isolate;
+    return (s ? `<div class="card"><h2>${esc(s.name)}</h2><dl>
+        <dt>Material</dt><dd>${esc(s.m.label)}</dd>
+        <dt>Length</dt><dd>${fmt(s.len)}</dd>
+        <dt>Width</dt><dd>${fmt(s.w)}${cut?.rip ? ' (rip from ' + fmt(s.m.w) + ')' : ''}</dd>
+        <dt>Thickness</dt><dd>${fmt(s.t)}</dd>
+        ${cut ? `<dt>Identical</dt><dd>${cut.qty} in this project</dd>` : ''}
+        ${groups.length > 1 ? `<dt>Unit</dt><dd>${esc(s.group)}</dd>` : ''}
+        <dt>Position</dt><dd>${s.pos.map(fmt).join(', ')} <span class="mute">(x, y, z)</span></dd>
+        ${steps[s.step - 1] ? `<dt>Installed</dt><dd><a href="#steps" data-step="${s.step}">Step ${s.step}: ${esc(steps[s.step - 1].title)}</a></dd>` : ''}
+      </dl><div class="acts"><button data-act="zoom">Zoom to</button><button data-act="hide">Hide</button><button data-act="isolate">Isolate</button></div></div>`
+      : `<p class="mute">Click a part in the model or the list to see its dimensions. Identical parts highlight together.</p>`) +
+      (anyHidden ? `<div class="acts"><button data-act="showall">Show everything</button></div>` : '') +
+      (groups.length > 1 ? `<h3>Units</h3><ul class="parts">${groups.map((g, i) => `<li><label><input type="checkbox" data-group="${esc(g)}" ${state.off.has(g) ? '' : 'checked'}>${state.color === 'unit' ? `<span class="sw" style="background:${PAL[i % PAL.length]}"></span>` : ''}${esc(g)}</label><span class="mute">${plan.parts.filter(p => p.group === g && !p.ref).length} parts</span></li>`).join('')}</ul>` : '') +
+      (P.description ? `<h3>About</h3><p>${esc(P.description)}</p>` : '') +
+      `<h3>Parts (${plan.parts.filter(p => !p.ref).length})</h3><ul class="parts">${plan.cuts.map(c => partRow(c)).join('')}</ul>`;
+  }
+
+  function stepsSide() {
+    return `<div class="stepnav"><button data-step="${state.step - 1}">← Prev</button><button data-act="play">${state.playing ? '❚❚ Pause' : '▶ Play'}</button><span>Step ${state.step} of ${steps.length}</span><button data-step="${state.step + 1}">Next →</button></div>` +
+      steps.map((s, i) => {
+        const n = i + 1, on = n === state.step;
+        const mine = plan.cuts.map(c => [c, plan.parts.filter(p => p.key === c.key && p.step === n).length]).filter(([, q]) => q);
+        return `<div class="card step ${on ? 'on' : n < state.step ? 'done' : ''}" data-step="${n}"><h2><span class="n">${n}</span>${esc(s.title)}</h2>` +
+          (on ? `<p>${esc(s.text)}</p>${s.tip ? `<p class="tip">${esc(s.tip)}</p>` : ''}` +
+            (mine.length ? `<h3>Parts for this step</h3><ul class="parts">${mine.map(([c, q]) => partRow(c, q)).join('')}</ul>` : '') +
+            (s.tools ? `<h3>Tools</h3><p>${s.tools.map(esc).join(' · ')}</p>` : '') : '') + `</div>`;
+      }).join('');
+  }
+
+  side.addEventListener('click', e => {
+    const a = e.target.closest('[data-act]'), st = e.target.closest('[data-step]'), key = e.target.closest('[data-key]');
+    if (a) act[a.dataset.act]();
+    else if (key) { state.sel = plan.parts.find(p => p.key === key.dataset.key && (state.view !== 'steps' || p.step <= state.step)) || null; render(); }
+    else if (st) setStep(+st.dataset.step);
+  });
+  side.addEventListener('change', e => {
+    const g = e.target.dataset.group;
+    if (g) { e.target.checked ? state.off.delete(g) : state.off.add(g); render(); }
+  });
+  function setStep(n) {
+    state.step = Math.min(steps.length, Math.max(1, n)); state.sel = null;
+    render();
+    side.querySelector('.step.on')?.scrollIntoView({ block: 'nearest' });
+  }
+
+  // ---------- cut list / buy list pages ----------
+  const warn = plan.warnings.length ? `<div class="warn"><b>Design warnings</b><br>${plan.warnings.map(esc).join('<br>')}</div>` : '';
+
+  function cutPage() {
+    const rows = plan.cuts.map(c => `<tr><td class="num">${c.qty}</td><td>${esc(c.name)}</td><td>${esc(c.m.label)}</td><td class="num">${fmt(c.len)}</td><td class="num">${fmt(c.w)}</td><td class="num">${fmt(c.t)}</td><td>${c.rip ? 'Rip to width from ' + fmt(c.m.w) : ''}</td></tr>`).join('');
+    const diagrams = plan.stock.map(s => `<h2>${esc(s.m.label)}: ${s.boards ? `${s.boards.length} × ${s.boards[0].stock / 12} ft board` : `${s.sheets.length} × 4 ft × 8 ft sheet`}${(s.boards || s.sheets).length > 1 ? 's' : ''}</h2>` +
+      (s.boards ? s.boards.map(b => {
+        let x = 0;
+        const segs = b.cuts.map(k => { const r = `<rect x="${x}" y="0" width="${k.len}" height="7"/><text x="${x + k.len / 2}" y="3.5" font-size="2.2">${esc(k.name)} ${esc(fmt(k.len))}</text>`; x += k.len + Plan.KERF; return r; }).join('');
+        return `<svg class="stock" viewBox="0 0 ${b.stock} 7">${segs}<rect class="waste" x="${x}" y="0" width="${Math.max(0, b.stock - x)}" height="7"/></svg>`;
+      }).join('') : s.sheets.map(sh => `<svg class="stock" viewBox="0 0 96 48"><rect class="waste" width="96" height="48"/>${sh.cuts.map(k =>
+        `<rect x="${k.x}" y="${k.y}" width="${k.len}" height="${k.w}"/><text x="${k.x + k.len / 2}" y="${k.y + k.w / 2}" font-size="${Math.min(2.6, k.w * .6)}">${esc(k.name)} ${esc(fmt(k.len))} × ${esc(fmt(k.w))}</text>`).join('')}</svg>`).join(''))).join('');
+    return `${warn}<h2>Cut list <button data-csv="cut">Download CSV</button></h2><table><tr><th class="num">Qty</th><th>Part</th><th>Material</th><th class="num">Length</th><th class="num">Width</th><th class="num">Thick</th><th>Notes</th></tr>${rows}</table>
+      <p class="mute">Cutting diagrams below allow ${fmt(Plan.KERF)} per saw cut. Grey areas are offcuts. Sheet pieces run with the grain along the 8 ft edge.</p>${diagrams}`;
+  }
+
+  const gotKey = l => `got:${id}:${l.name}`;
+  function buyPage() {
+    let group, rows = '';
+    for (const l of plan.buy) {
+      if (l.group !== group) rows += `<tr class="group"><td colspan="6">${esc(group = l.group)}</td></tr>`;
+      const q = encodeURIComponent(l.search || l.name), got = localStorage[gotKey(l)];
+      rows += `<tr class="${got ? 'got' : ''}"><td><input type="checkbox" data-got="${esc(gotKey(l))}" ${got ? 'checked' : ''} aria-label="Bought ${esc(l.name)}"></td><td>${esc(l.name)}${l.note ? ` <span class="mute">(${esc(l.note)})</span>` : ''}</td><td class="num">${l.qty}</td><td class="num">${money(l.each)}</td><td class="num">${money(l.qty * l.each)}</td>
+        <td><a target="_blank" rel="noopener" href="https://www.homedepot.com/s/${q}">Home Depot</a><a target="_blank" rel="noopener" href="https://www.lowes.com/search?searchTerm=${q}">Lowe's</a></td></tr>`;
+    }
+    return `<h2>Buy list <button data-csv="buy">Download CSV</button></h2><table><tr><th></th><th>Item</th><th class="num">Qty</th><th class="num">Est. each</th><th class="num">Est. total</th><th>Find it</th></tr>${rows}
+      <tr class="total"><td></td><td>Estimated total</td><td></td><td></td><td class="num">${money(plan.total)}</td><td></td></tr></table>
+      <p class="mute">Prices are rough estimates, not live store prices; the links open a search for each item. Lumber quantities come from the cutting diagrams on the Cut List page, with no spare boards added.</p>`;
+  }
+  content.addEventListener('change', e => {
+    const k = e.target.dataset.got;
+    if (!k) return;
+    if (e.target.checked) localStorage[k] = 1; else delete localStorage[k];
+    e.target.closest('tr').classList.toggle('got', e.target.checked);
+  });
+  content.addEventListener('click', e => {
+    const kind = e.target.dataset.csv;
+    if (kind === 'cut') download(`${id}-cut-list.csv`, csv([['Qty', 'Part', 'Material', 'Length', 'Width', 'Thick', 'Notes'], ...plan.cuts.map(c => [c.qty, c.name, c.m.label, fmt(c.len), fmt(c.w), fmt(c.t), c.rip ? 'Rip from ' + fmt(c.m.w) : ''])]));
+    if (kind === 'buy') download(`${id}-buy-list.csv`, csv([['Section', 'Item', 'Qty', 'Est. each', 'Est. total', 'Note'], ...plan.buy.map(l => [l.group, l.name, l.qty, l.each, l.qty * l.each, l.note || ''])]));
+  });
+
+  // ---------- routing ----------
+  function render() {
+    document.body.dataset.view = state.view;
+    document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.hash === '#' + state.view));
+    if (state.view === 'model') side.innerHTML = modelSide();
+    if (state.view === 'steps') side.innerHTML = stepsSide();
+    if (state.view === 'cut') content.innerHTML = cutPage();
+    if (state.view === 'buy') content.innerHTML = buyPage();
+    paint();
+  }
+  const route = () => { state.view = ['model', 'steps', 'cut', 'buy'].find(v => '#' + v === location.hash) || 'model'; render(); };
+  addEventListener('hashchange', route);
+  route();
+}
+</script>
+</body>
+</html>

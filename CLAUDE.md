@@ -1,0 +1,53 @@
+# Wood Projects
+
+A local viewer that turns one project data file into an interactive 3D model, step-by-step
+instructions, a cut list with cutting diagrams, and a Home Depot / Lowe's buy list.
+
+- `index.html` — the whole viewer (three.js from CDN). Views: `#model`, `#steps`, `#cut`, `#buy`.
+- `plan.js` — material catalog + all derived logic (cut sizes, board/sheet packing, buy list, overlap warnings).
+- `projects/<id>.js` — one project; `projects/index.js` — the list shown on the home page.
+- Run: `python3 -m http.server 8765` then open `http://127.0.0.1:8765/?p=<id>`.
+- Validate: `node plan.js projects/<id>.js` (no argument = self-check on the sample workbench).
+
+## Creating a project
+
+The user describes a build; interview them before writing anything. Cover:
+the space (wall width, ceiling height, depth available, obstacles, outlets, baseboards),
+what it holds (measure the actual objects: sizes, weights, clearances to get them in and out),
+load and anchoring (floor-standing vs wall-mounted, studs), doors/access/ventilation/cable needs,
+look (painted vs stained, visible plywood edges, face frames), wood species and budget,
+and whether it must break down to move.
+
+Then write `projects/<id>.js` (copy the shape of `projects/workbench.js`), add it to
+`projects/index.js`, run the validator until there are no warnings, and check it in the browser.
+
+Rules for project files:
+- Units are inches. Axes: x = width left-to-right, y = height from the floor, z = depth with 0 at the BACK (wall).
+- Every part is `{ name, mat, size:[x,y,z], pos:[x,y,z], step }`: `size` is the box as it sits in the
+  model, `pos` its min corner, `step` the 1-based step that installs it. Cut dimensions are derived
+  from `size`, so one dimension must equal the material's actual thickness. Identical parts share a `name`.
+- Optional per part: `group` (unit name; the viewer can show/hide and colour by it), `rot:[x,y,z]` degrees about its centre (size is then in the part's own frame),
+  `len` when the cut length is not the longest remaining dimension, `overlapOk:true` for intentional
+  joinery overlap (dadoes, half-laps).
+- Things that are shown but not cut from stock (cutouts, windows, bought items) are
+  `{ name, ref:true, note, color, size, pos, step }`; they appear in 3D only.
+- `mat` is a key in `CATALOG` in `plan.js`. Add missing materials to the catalog, or per project under
+  `materials`. Use actual sizes (a 2x4 is 1.5 x 3.5).
+- `hardware` must list EVERY non-lumber item needed: screws by size and count, glue, hinges, slides,
+  pulls, anchors, edge banding, sandpaper, finish. `qty` = packs to buy, `each` = estimated pack price,
+  `search` = a query that finds it at both stores, `note` = how many are actually used.
+- Steps are written for someone doing it for the first time: exact measurements, which face, which
+  screw, what to check before moving on.
+- Prices are estimates and must stay labelled as such.
+
+## The shop
+
+Tools available: circular saw, drill/driver, clamps, sander, miter saw, pocket-hole jig, table saw,
+router, planer, jointer. So dadoes, rabbets, rips and milled lumber are all fair game; choose the
+joinery that suits the piece rather than defaulting to butt joints.
+
+## Not built yet
+
+- In-app chat that generates projects through the Claude API. Projects are plain data on purpose so
+  this can be added without touching the viewer.
+- Mitered/angled end cuts, curved parts, live store prices and SKUs.
