@@ -20,8 +20,8 @@ const INN = OUT - 0.5;      // inner skin height (tucks under the inner ceiling 
 const O = 0.4375;           // 7/16" OSB on the faces nobody sees
 
 // Step numbers. S = made or first fitted at home; A = installed at the apartment.
-const S = { gear: 4, unit: 5, door: 6, floor: 8, frames: 9, skins: 10, ceil: 11, insul: 12, test: 13 };
-const A = { floor: 15, walls: 16, ceil: 17, inner: 18, door: 19, services: 20, desk: 21, gear: 22, unit: 23, join: 24, doors: 25 };
+const S = { gear: 4, unit: 5, door: 6, floor: 8, frames: 9, skins: 10, ceil: 11, insul: 12, clad: 13, test: 14 };
+const A = { floor: 16, walls: 17, ceil: 18, inner: 19, door: 20, services: 21, desk: 22, gear: 23, unit: 24, join: 25, doors: 26 };
 
 const parts = [];
 let unit = 'Voice booth', asm = null; // asm = the labelled, pre-built panel a part travels in
@@ -68,7 +68,7 @@ add(S.test, A.door, 'Door stop, top', '1x2', [BW - 10.5, 0.75, 1.5], [5.25, WT -
 asm = 'Panel G: booth door';
 add(S.door, A.door, 'Booth door inner layer', 'ply3/4', [BW - 9.25, OUT - 1.75, 0.75], [4.625, FL + 0.125, 46.5]);
 add(S.door, A.door, 'Booth door outer layer', 'birch3/4', [BW - 9.25, OUT - 1.75, 0.75], [4.625, FL + 0.125, 47.25]);
-ref(S.door, A.door, 'Door window', 'Cutout 10" x 14" through both door layers, 1/4" acrylic pane on each face', '#9cc4d8', [10, 14, 1.7], [BW / 2 - 5, 54, 46.4]);
+ref(S.door, A.door, 'Door window', 'Cutout 10" x 14" through both door layers, 1/4" acrylic pane on each face', '#9cc4d8', [10, 14, 2.6], [BW / 2 - 5, 54, 46.4]);
 asm = null;
 
 ref(S.ceil, A.services, 'Air intake port', '4" hole through the ceiling panel, insulated flex duct above', '#444', [4, 6.5, 4], [BW / 2 - 2, WT - 1.5, 8]);
@@ -123,14 +123,36 @@ add(S.unit, A.unit, 'Litter bay ceiling', 'birch3/4', [UD - 0.5, 0.75, 46.5], [X
 add(S.unit, A.unit, 'Shelf divider', 'birch3/4', [UD - 0.5, H - 27.5, 0.75], [X2 + 0.5, 26.75, 23.625]);
 for (const y of [40.25, 54.5, 68.75]) for (const z of [0.75, 24.375]) add(S.unit, A.unit, 'Shelf', 'birch3/4', [UD - 0.5, 0.75, 22.875], [X2 + 0.5, y, z]);
 for (const z of [0.875, 24.0625]) add(S.unit, A.doors, 'Litter bay door', 'birch3/4', [0.75, 25, 23.0625], [XR - 0.75, 0.875, z]);
-ref(S.unit, A.doors, 'Cat entry', 'Cutout 8" wide x 9" tall in the rear litter door, 2" up from its bottom edge', '#333', [0.9, 9, 8], [XR - 0.825, 2.875, 8]);
+ref(S.unit, A.doors, 'Cat entry', 'Cutout 8" wide x 9" tall in the rear litter door, 2" up from its bottom edge', '#333', [1.8, 9, 8], [XR - 0.825, 2.875, 8]);
 // The 16" x 24" box goes in sideways (24" along the bay) toward the front; the cats walk in at the rear and turn.
 ref(A.doors, null, 'Litter box', 'Your 16" x 24" box, placed sideways. Bay is 46 1/2" wide x 22 5/8" clear depth x 25 1/4" tall inside', '#8fa3ad', [16, 8, 24], [X2 + 3.5, 0.75, 22]);
+
+// ---------- SLAT PANELS on every face that looks into the room (bought panels, cut to size) ----------
+// Slatpanel from thewoodveneerhub.com: slats on acoustic felt, 25.2" wide x 0.78" thick, sold as 94.49" "Regular"
+// boxes holding two 47.24" halves that butt together. Screwed through the felt into the plywood behind,
+// so hooks and small shelves can be screwed on anywhere between slats. Kept back from hinge edges so doors can swing.
+const SL = 0.78, OAK = '#d8bc8e', slat = (at, what, size, pos) => ref(S.clad, at, 'Slat panel', 'Slatpanel acoustic slat panel, 0.78" thick: ' + what, OAK, size, pos);
+unit = 'Voice booth';
+slat(A.walls, 'left booth stile, 3 1/2" x 77 3/4" (stops 1" short of the door for the hinges)', [3.5, OUT, SL], [0, FL, D]);
+slat(A.walls, 'right booth stile, 4 1/2" x 77 3/4"', [4.5, OUT, SL], [BW - 4.5, FL, D]);
+slat(A.door, 'booth door, 24" x 76", 1" in from the hinge edge', [24, OUT - 1.75, SL], [5.625, FL + 0.125, D]);
+unit = 'Gear cabinet';
+slat(A.doors, 'tower door, 13 11/16" x 83 3/8", 3/4" in from the hinge edge', [DM - 0.0625 - (BW + 0.875), H - 0.625, SL], [BW + 0.875, 0.5, GF + 0.75]);
+slat(A.doors, 'rower door, 20 7/16" x 83 3/8", 3/4" in from the hinge edge', [X2 - 0.875 - (DM + 0.0625), H - 0.625, SL], [DM + 0.0625, 0.5, GF + 0.75]);
+unit = 'Litter + shelf unit';
+slat(A.unit, 'shelf-unit front, 23 7/8" x 84"', [UD, H, SL], [X2, 0, D]);
+slat(A.doors, 'rear litter door, 22 13/16" x 25", 1/4" in from the hinge edge', [SL, 25, 22.8125], [XR, 0.875, 1.125]);
+slat(A.doors, 'front litter door, 22 13/16" x 25", 1/4" in from the hinge edge', [SL, 25, 22.8125], [XR, 0.875, 24.0625]);
+
+// The gear cabinet is 1 1/4" deeper than its neighbours, so the booth and shelf unit stand 1 1/4" further
+// off the long wall. Nothing is recut and all three fronts finish in one plane.
+const GO = GF + 0.75 - D;
+for (const p of parts) if (p.group !== 'Gear cabinet') p.pos[2] += GO;
 
 const HOME = 'Part 1: at home. Cut, finish and pre-build', APT = 'Part 2: at the apartment. Assemble';
 globalThis.PROJECT = {
   name: 'Studio Wall: Booth, Gear Cabinet, Litter + Shelves',
-  description: 'Corner unit, 8 ft long x 4 ft deep x 7 ft tall, in light birch. Left: insulated voice booth with a sealed door. Middle: gym cabinet with a narrow door and pull-out tray for the collapsed pull-up tower, and a floor-level bay for the folded rower with adjustable shelves above. Right: hidden litter bay with open shelves above, facing the right end. It is a flat-pack: everything is cut, finished, pre-built into labelled panels and test-assembled at home, then driven to the apartment and put together with a drill/driver. Nothing is glued between panels or fastened to the walls, so it comes apart the same way.',
+  description: 'Corner unit, 8 ft long x 50 in deep x 7 ft tall, in light birch with wood slat acoustic panels on every face that looks into the room. Left: insulated voice booth with a sealed door. Middle: gym cabinet with a narrow door and pull-out tray for the collapsed pull-up tower, and a floor-level bay for the folded rower with adjustable shelves above. Right: hidden litter bay with open shelves above, facing the right end. It is a flat-pack: everything is cut, finished, pre-built into labelled panels and test-assembled at home, then driven to the apartment and put together with a drill/driver. Nothing is glued between panels or fastened to the walls, so it comes apart the same way.',
   parts,
   steps: [
     // ============================== PART 1: AT HOME ==============================
@@ -139,7 +161,7 @@ globalThis.PROJECT = {
       do: [
         `Measure floor to ceiling in the corner, in three places. You need at least 96": the unit is 84" tall and the duct and fan on top of the booth need about 12" more.`,
         `Tape the booth interior on the floor: 27" wide by 39 1/4" deep. Put your chair and mic stand inside the tape and sit, stand and turn around. Tape the door swing too: the door is 26 3/4" wide and opens outward toward the side wall.`,
-        `Tape the full footprint: 96" along the long wall by 48" out from it. Check nothing is in the way (vents, radiators, window trim, switches).`,
+        `Tape the full footprint: 96" along the long wall by 50" out from it, plus the baseboard thickness and 1/4". Check nothing is in the way (vents, radiators, window trim, switches).`,
         `Find the outlets on both walls inside the footprint and write down each one's distance from the corner and height. The booth's cable port and the cord route depend on this.`,
         `Measure the baseboard thickness. Every unit sits that far off the wall, so the real footprint is that much bigger.`,
         `Measure the route in: every doorway width and height, stair turns, elevator depth. The largest pieces are the shelf-unit spine (84" x 48" x 1/2"), the two gear cabinet sides (84" x 48" x 3/4") and the booth wall panels (up to 39 3/4" x 77 3/4" x 4", about 70 to 90 lb).`,
@@ -176,14 +198,14 @@ globalThis.PROJECT = {
       tip: 'Cut birch with the good face up on the table saw and good face down with a circular saw, using a fine-tooth plywood blade, so the veneer does not chip.' },
 
     { phase: HOME, title: 'Machine and test-fit the gear cabinet', tools: ['Pocket-hole jig', 'Drill/driver', '1/8" and 1/4" drill bits', '35 mm Forstner bit', 'Hole saw, 2"', 'Forstner or spade bit, 1 1/2"', 'Square', 'Level', 'Clamps', 'Wood glue', 'Pencil'],
-      text: 'All drilling happens now, before finishing, so the finish is never chipped. The cabinet is 36" wide, 84" tall and 49 1/4" deep with its doors on: 1 1/4" deeper than the booth and shelf unit, because the tower is 47" deep. Inside, a divider makes a 13 1/2" bay on the left for the pull-up tower on a pull-out tray, and a 20 1/4" bay on the right for the rower, which has no floor so the rower rolls straight in.',
+      text: 'All drilling happens now, before finishing, so the finish is never chipped. The cabinet is 36" wide, 84" tall and 49 1/4" deep with its doors on: 1 1/4" deeper than the booth and shelf unit, because the tower is 47" deep. At the apartment the other two units stand 1 1/4" further off the wall, so all three fronts line up. Inside, a divider makes a 13 1/2" bay on the left for the pull-up tower on a pull-out tray, and a 20 1/4" bay on the right for the rower, which has no floor so the rower rolls straight in.',
       do: [
         `Pocket holes, jig and collar set for 3/4" material, five along each 48" edge (2" from each end and three spaced evenly between): on the upper face of the TOP (48" x 34 1/2"), the upper face of the SHELF (48" x 34 1/2") and the upper face of the TOWER BAY FLOOR (48" x 13 1/2").`,
         `On the inside face of both SIDES (84" x 48"), draw a line across 66" up from the bottom: the underside of the shelf sits on this line.`,
         `Shelf-pin holes for the rower bay: on the inside face of the RIGHT side and on one face of the DIVIDER (66" x 48"), drill two columns of 1/4" holes, 3/8" deep, 4" and 22" back from the front edge, every 2" from 36" to 62" up from the bottom. Clamp a strip of pegboard on as a drilling guide and wrap tape round the bit as a depth stop. The drilled face of the divider faces right.`,
-        `Hinge cups: on the back face of each DOOR, bore four 35 mm cups, 1/2" deep, centred 7/8" in from the hinge edge, at 3", 28 3/4", 54 5/8" and 80 3/8" up from the bottom of the door. The narrow tower door (14 7/16" wide) is hinged on its left edge; the rower door (21 3/16" wide) on its right edge.`,
-        `Hinge plates: on the inside face of each side, screw the four mounting plates on a line 1 1/2" back from the front edge, centred 3 1/2", 29 1/4", 55 1/8" and 80 7/8" up from the floor (the doors hang 1/2" off the floor).`,
-        `Cable holes: in the LEFT side (the one against the booth), drill a 2" hole centred 34 1/4" up from the bottom and 8 3/4" in from the back edge. It lines up with the booth's cable port. In the BACK panel (36" x 84"), drill a 2" hole near the top of the tower bay, about 70" up and 8" in from the left edge, so the cord drops down behind the cabinet to the outlet and never crosses the tray.`,
+        `Hinge cups: on the back face of each DOOR, bore five 35 mm cups, 1/2" deep, centred 7/8" in from the hinge edge, at 6", 24 5/8", 43 3/16", 61 3/4" and 80 3/8" up from the bottom of the door. Five hinges per door, because each door carries about 35 lb of slat panel. The narrow tower door (14 7/16" wide) is hinged on its left edge; the rower door (21 3/16" wide) on its right edge.`,
+        `Hinge plates: on the inside face of each side, screw the five mounting plates on a line 1 1/2" back from the front edge, centred 6 1/2", 25 1/8", 43 11/16", 62 1/4" and 80 7/8" up from the floor (the doors hang 1/2" off the floor; the lowest plate sits above the tray slide).`,
+        `Cable holes: in the LEFT side (the one against the booth), drill a 2" hole centred 34 1/4" up from the bottom and 10" in from the back edge. It lines up with the booth's cable port. In the BACK panel (36" x 84"), drill a 2" hole near the top of the tower bay, about 70" up and 8" in from the left edge, so the cord drops down behind the cabinet to the outlet and never crosses the tray.`,
         `Build the tower tray: glue and screw the two side lips (3 1/2" x 47 1/4") to the long edges of the tray floor (10 1/2" x 47 1/4"), bottom edges flush, with six pre-drilled 1 5/8" screws per side. Glue the two 1/4" end lips (12" x 3 1/2") across the ends and fix each with four 1 1/4" screws into the ends of the side lips and floor. The tray is 12" wide, 47 3/4" long and 47 1/4" inside.`,
         `Drill a 1 1/2" finger hole through the tray's front end lip, centred side to side and 2 1/4" up from the bottom edge. Sand it smooth.`,
         `Test-fit the carcass on a flat floor: stand the two sides and clamp the top between them, flush with their top, front and back edges; drive its ten pocket screws.`,
@@ -199,7 +221,7 @@ globalThis.PROJECT = {
         `Number the joints in pencil on hidden faces. Unclip the doors, slide the tray out and release it from the slides, and take the cabinet apart. Leave the hinge plates and the slide halves screwed on. The tray stays in one piece.`,
       ],
       check: ['The box measures 36" wide at top and bottom, front and back.', 'Diagonals of the back match within 1/8".', 'The tower bay is 13 1/2" wide at the front and the back, so the slides do not bind.', 'The tray runs freely with the tower on it.', 'Doors close flat and do not rub each other or the floor.'],
-      hardware: '30 pocket screws 1 1/4", about 53 wood screws #8 x 1 1/4", 17 wood screws #8 x 1 5/8", 8 full-overlay hinges with plates, 1 pair of 44" slides with their screws, 8 shelf pins, wood glue',
+      hardware: '30 pocket screws 1 1/4", about 53 wood screws #8 x 1 1/4", 17 wood screws #8 x 1 5/8", 10 full-overlay hinges with plates, 1 pair of 44" slides with their screws, 8 shelf pins, wood glue',
       tip: 'If your rower is wider than 20" when folded, tell me before cutting: the bays can be re-split, or the tower tray can go without side slides to free up 1 1/2".' },
 
     { phase: HOME, title: 'Machine and test-fit the litter + shelf unit', tools: ['Pocket-hole jig', 'Drill/driver', '35 mm Forstner bit', 'Jigsaw', 'Router with round-over bit', 'Square', 'Clamps', 'Pencil'],
@@ -229,14 +251,14 @@ globalThis.PROJECT = {
         `Plane or sand the four edges flush. Plane a slight bevel (about 3 degrees) on the latch edge, sloping toward the inside face, so the door clears the frame as it swings.`,
         `Window: mark a 10" wide by 14" tall opening, centred side to side (8 3/8" from each edge), with its bottom edge 51 5/8" up from the bottom of the door. Drill a starter hole in each corner and cut it out with the jigsaw. Sand the cut edges.`,
         `Rout a rabbet 1/2" wide and 1/4" deep around the window opening on BOTH faces. Square the corners with the chisel. Each rabbet takes an 11" x 15" acrylic pane; do not fit the panes until after finishing.`,
-        `Hinges: on the LEFT edge of the door (looking at the birch face), mark three 4" hinges with their tops 7", 36" and 65" down from the top of the door. Chisel each mortise to the thickness of the hinge leaf, with the hinge barrel on the birch side. Screw the hinges on.`,
+        `Hinges: on the LEFT edge of the door (looking at the birch face), mark four 4" hinges with their tops 7", 26 3/8", 45 5/8" and 65" down from the top of the door. Four, because the finished door with its slat panel weighs about 100 lb. Chisel each mortise to the thickness of the hinge leaf, with the hinge barrel on the birch side. Screw the hinges on.`,
         `Latch: on the RIGHT edge, 36" up from the bottom, bore the latch with the kit's template: a 2 1/8" hole through the face centred 2 3/8" from the edge, and a 1" hole into the edge. Test-fit the lever set, then remove it for finishing.`,
         `Cut the acrylic into two 11" x 15" panes: score deeply ten times with a utility knife along a straightedge and snap over a table edge, or cut with a fine-tooth blade. Leave the protective film on.`,
         `Cut the door sweep to 26 3/4".`,
       ],
       check: ['The slab is flat: a straightedge laid corner to corner shows no gap over 1/8".', 'Both acrylic panes drop into their rabbets with a little play.'],
-      hardware: 'wood glue, 3 ball-bearing hinges, lever set, acrylic sheet, door sweep',
-      tip: 'The finished door weighs about 65 lb. Carry it on edge with two people.' },
+      hardware: 'wood glue, 4 ball-bearing hinges, lever set, acrylic sheet, door sweep',
+      tip: 'The door weighs about 65 lb now and about 100 lb once its slat panel is on. Carry it on edge with two people.' },
 
     { phase: HOME, title: 'Edge-band, sand and finish', tools: ['Household iron', 'Edge-banding trimmer or sharp chisel', 'Sander with 120 and 220 discs', 'Vacuum and damp cloth', 'Applicator pad or foam brushes'],
       text: 'Finish every part flat on sawhorses now. It is far easier than finishing an assembled unit, and the finish gets two days to harden while you build the booth panels.',
@@ -321,6 +343,27 @@ globalThis.PROJECT = {
       check: ['No cavity has a visible gap.', 'The cable hole is in panel C, not B.'],
       hardware: '2 bags mineral wool' },
 
+    { phase: HOME, title: 'Fit the slat panels to every outward face', tools: ['Table saw with a fine-tooth blade', 'Miter saw or circular saw with a square', 'Jigsaw', 'Utility knife', 'Drill/driver', 'Tape measure', 'Square'],
+      text: 'Five "Regular" boxes of Slatpanel cover the booth front, the gym cabinet doors, the shelf-unit front and the litter doors. Each box holds two halves, 47 1/4" long x 25.2" wide x 0.78" thick, so you have ten halves. Every tall face is one lower piece plus one upper piece, and the joint between them is set at the same height on every face: 47 1/4" above the room floor, so it reads as one line across the whole front. Each piece is screwed through the felt into the plywood behind it, so it comes off again.',
+      do: [
+        `Rip four halves to width for the LOWER pieces, slats up, on the table saw: half 1 to 23 7/8" (shelf-unit front); half 2 to 20 7/16" (rower door); half 3 to 13 11/16" (tower door), then from what is left a 4 1/2" strip and a 3 1/2" strip (booth stiles); half 4 to 24" (booth door).`,
+        `Rip four more halves exactly the same way for the UPPER pieces. Keep each upper piece with its lower piece and mark both so the slats line up across the joint.`,
+        `Cut the lower pieces to length, trimming the BOTTOM end: shelf-unit front stays at the full 47 1/4"; both gym doors 46 3/4"; both booth stiles 45"; booth door 44 7/8".`,
+        `Cut the upper pieces to length, trimming the TOP end: shelf-unit front 36 3/4"; both gym doors 36 5/8"; both booth stiles 32 3/4"; booth door 31 1/8".`,
+        `From the last two halves cut the two litter door pieces: 22 13/16" wide x 25" long.`,
+        `Where a rip leaves a part-width slat on an edge, put that edge on the hinge side or against a neighbour, and the full slat on the edge people see.`,
+        `Booth door: lay the lower and upper pieces on the birch face, 1" in from the hinge edge and 1 3/4" in from the latch edge, bottom flush with the bottom of the door, joint tight. In the upper piece cut a 12" x 16" opening centred on the window. In the lower piece cut a notch 3" wide by 4 1/2" tall in the latch-side edge, centred 36" up from the bottom of the door, so the lever mounts on the birch as before.`,
+        `Screw the door pieces on with black 1" screws through the felt, between slats: a row of three screws every 12" up each piece, plus a row 1" each side of the joint. Stop the screws flush with the felt; do not crush it.`,
+        `Booth stiles (on Panel D): screw the 4 1/2" pieces to the right-hand stile, flush all round. Screw the 3 1/2" pieces to the left-hand (hinge-side) stile, flush with its outer edge, leaving 1" of bare birch beside the door opening for the hinges. One screw every 12", staggered.`,
+        `Gym cabinet doors: screw each pair of pieces to the front of its door, flush top and bottom, flush with the meeting edge and stopping 3/4" short of the hinge edge. Re-drill the pull holes through the panel from the back and refit the pulls with the longer screws (they now pass through 1 1/2").`,
+        `Shelf-unit front end panel: the slat pieces are 23 7/8" wide, 1/2" wider than the end panel, to cover the edge of the spine. Screw them on flush with the open (right-hand) edge, overhanging 1/2" on the gear cabinet side.`,
+        `Litter doors: screw a piece to each, flush with the top, bottom and meeting edge, 1/4" short of the hinge edge. On the rear door, cut the cat entry through the slat piece from the back with the jigsaw, following the hole in the door.`,
+        `Vacuum the felt. Stack clad parts slat to slat with a blanket between.`,
+      ],
+      check: ['Every slat runs vertically and lines up across the joint.', 'With the parts stood side by side, every joint is 47 1/4" above the floor (allow for the booth parts sitting 2 1/4" up on the platform).', 'No screw point has come through the back of a 3/4" door.', 'The booth lever and both window panes are still on bare birch.'],
+      hardware: '5 Regular boxes of Slatpanel (10 halves), about 150 black screws #8 x 1", 4 longer pull screws',
+      tip: 'The slats stop short of every hinge edge on purpose. A thick door swings its hinge-side corner toward its neighbour, and slats there would bind. The maker says a cut slat edge is the same colour all the way through, so cut edges need no touch-up.' },
+
     { phase: HOME, cutaway: true, title: 'Test-assemble the booth, pre-drill everything, then take it apart', tools: ['Drill/driver', '1/8" drill bit', 'Level', 'Step ladder', 'Clamps', 'A helper', 'Marker', 'Phone camera'],
       text: `This is what makes apartment day feel like assembling flat-pack furniture: every screw gets its own hole now. Build on a flat garage floor or driveway. Use NO sealant.`,
       do: [
@@ -332,7 +375,7 @@ globalThis.PROJECT = {
         `Number every joint in marker on both pieces where it will be hidden (for example "B-top to A" on both).`,
         `Take it apart in reverse order. Leave the hinges on the door and the cleats and weatherstrip off. Keep each stage's screws together for bagging in the next step.`,
       ],
-      check: ['The door swings freely, latches, and grips a strip of paper all the way round.', 'The assembled booth is 36" wide, 48" deep and 84" tall.', 'Every screw hole made in this step is marked or obvious.'],
+      check: ['The door swings freely, latches, and grips a strip of paper all the way round.', 'With the door wide open, its slat panel does not touch the slats on the left stile.', 'The assembled booth is 36" wide, 48" deep and 84" tall.', 'Every screw hole made in this step is marked or obvious.'],
       tip: 'Anything that does not fit now would not have fitted in the apartment either. Fix it here, where the saws are.' },
 
     { phase: HOME, title: 'Bag the hardware, wrap and load', tools: ['Stretch wrap', 'Moving blankets', 'Ratchet straps', 'Zip bags and marker'],
@@ -346,18 +389,18 @@ globalThis.PROJECT = {
         `Tick the load list: panels A, B, C, D, E, F, G; 4 inner skins; 3 door stops; 4 cleats; desk; 11 gear cabinet parts plus the tower tray; 15 shelf-unit parts; fan, duct, collars, clamps, grilles; light, power strip, cord; acoustic panels and mat; hardware bags; sealant, adhesive and caulk gun; shims and felt pads; level, drill/driver and bits, step ladder, utility knife, tape measure.`,
       ],
       check: ['Every bag is numbered.', 'Nothing finished is touching bare OSB or a strap.'],
-      tip: 'Wall panels are roughly 70 to 90 lb each and the door 65 lb: two people for every lift.' },
+      tip: 'Wall panels are roughly 70 to 90 lb each and the door about 100 lb: two people for every lift.' },
 
     // ============================== PART 2: AT THE APARTMENT ==============================
     { phase: APT, site: true, title: 'Place floor platform F in the corner', tools: ['Level', 'Shims', 'Tape measure'],
       text: 'Protect the room floor with blankets while carrying. Everything else is positioned from this platform, so take time to get it level.',
       do: [
         `Set Panel F in the corner with "BACK" along the long wall.`,
-        `Hold it off both walls by the baseboard thickness plus 1/4". The booth must not touch the room walls anywhere: contact carries sound.`,
+        `Hold it off the SIDE wall by the baseboard thickness plus 1/4", and off the LONG wall by the baseboard thickness plus 1 1/2". The extra 1 1/4" at the back lines the booth's front up with the deeper gym cabinet. The booth must not touch the room walls anywhere: contact carries sound.`,
         `Lay the level on the deck front to back, then side to side. Slip shims under the rubber pads until the bubble is centred both ways.`,
         `Push down on each corner: nothing should rock.`,
       ],
-      check: ['Level both ways.', 'Even gap to both walls.'],
+      check: ['Level both ways.', 'Gap to the long wall is 1 1/4" bigger than the gap to the side wall, and even along its length.'],
       hardware: 'shims' },
 
     { phase: APT, site: true, title: 'Stand walls A, B, C and front frame D', tools: ['Drill/driver', 'Caulk gun', 'Level', 'Utility knife', 'A helper'],
@@ -408,7 +451,7 @@ globalThis.PROJECT = {
         `Check the sweep brushes the deck along its whole length.`,
       ],
       check: ['Door opens fully against the side wall and closes with one push.', 'Paper test passes all round.'],
-      hardware: 'about 19 wood screws #8 x 1 1/4", 3 construction screws #9 x 3", weatherstrip, latch strike and its screws' },
+      hardware: 'about 19 wood screws #8 x 1 1/4", 4 construction screws #9 x 3", weatherstrip, latch strike and its screws' },
 
     { phase: APT, site: true, title: 'Fan, ducts, light and power', tools: ['Drill/driver', 'Step ladder', 'Utility knife', 'Foil tape'],
       text: 'Air comes in at the back, crosses the booth and leaves above the door. The long insulated ducts are what stop sound travelling through the vents.',
@@ -475,14 +518,14 @@ globalThis.PROJECT = {
 
     { phase: APT, site: true, title: 'Line up the three units and join them', tools: ['Drill/driver', '1/4" drill bit', 'Level', 'Shims', 'Clamps'],
       do: [
-        `Slide the gear cabinet against the booth's right wall and the shelf unit against the gear cabinet. Keep the same gap to the long wall as the booth has.`,
-        `Set the fronts: the birch face of the booth and the birch front end panel of the shelf unit sit in one plane. The gear cabinet is deeper, so the front edges of its sides stand 1/2" proud of them (its doors will be 1 1/4" proud). Check with a straightedge across all three that the step is the same on both sides.`,
+        `Slide the gear cabinet against the booth's right wall, its back the baseboard thickness plus 1/4" off the long wall: that is 1 1/4" closer to the wall than the booth. Slide the shelf unit against the gear cabinet, the same distance off the wall as the booth.`,
+        `Set the fronts: lay a straightedge across all three. The slat faces of the booth stiles, the gym cabinet doors and the shelf-unit front should sit in one plane. Nudge the gear cabinet or shelf unit forward or back until they do.`,
         `Shim under the gear cabinet sides and the shelf unit until both are plumb and their tops are level with the booth.`,
-        `Booth to gear cabinet: from inside the cabinet, drive four 3" screws through its left side into the booth's wall studs, which are centred 23 7/8" and 43" from the back of the cabinet. Two screws in each stud, about 20" and 60" up.`,
+        `Booth to gear cabinet: from inside the cabinet, drive four 3" screws through its left side into the booth's wall studs, which are centred 25 1/8" and 44 1/4" from the back of the cabinet. Two screws in each stud, about 20" and 60" up.`,
         `Gear cabinet to shelf unit: clamp the cabinet's right side to the shelf unit's spine. Drill eight 1/4" holes through both, in two columns 6" from the front and 6" from the back, at 12", 32", 52" and 72" up. Fit the connector bolts with their cap nuts and tighten.`,
         `Check the cable holes line up between booth and cabinet.`,
       ],
-      check: ['Booth and shelf-unit fronts are in one plane; the gear cabinet stands evenly proud.', 'Nothing is fastened to the room walls.'],
+      check: ['All three slat fronts are in one plane.', 'Nothing is fastened to the room walls.'],
       hardware: '4 construction screws #9 x 3", 8 connector bolts with cap nuts, shims' },
 
     { phase: APT, site: true, title: 'Hang the cabinet doors', tools: ['Screwdriver'],
@@ -494,9 +537,9 @@ globalThis.PROJECT = {
         `Adjust the hinge screws until every gap is an even 1/8" and the doors close flat. One screw moves the door side to side, one in and out, one up and down.`,
         `Put the litter box in sideways (its 24" side running front to back of the room) in the front half of the bay, leaving the rear half as a landing for the cats.`,
       ],
-      check: ['All four doors open fully and stay closed.', 'A cat-sized hand passes through the entry without catching.'],
+      check: ['All four doors open fully and stay closed.', 'No door\'s slat panel rubs its neighbour as it opens. If one does, unscrew that panel and trim 1/4" off its hinge-side edge.', 'A cat-sized hand passes through the entry without catching.'],
       hardware: 'hook rail and its screws; magnetic catches if needed',
-      tip: 'If a tall gear door does not close flat, add a magnetic catch at the top and bottom.' },
+      tip: 'If a tall gear door does not close flat, add a magnetic catch at the top and bottom. To hang things on the slat fronts, drive a screw through the felt between two slats: there is plywood behind every panel. Keep loads on the doors light.' },
 
     { phase: APT, site: true, title: 'Final checks', tools: ['Level'],
       do: [
@@ -514,7 +557,7 @@ globalThis.PROJECT = {
     { group: 'Booth: insulation and sealing', name: 'Acoustic panels, 2" x 24" x 48", 6-pack', qty: 1, each: 140, search: 'acoustic panels 24 in x 48 in 2 in thick' },
     { group: 'Booth: insulation and sealing', name: 'Construction adhesive, 9 oz', qty: 2, each: 6, search: 'Loctite Power Grab construction adhesive', note: 'for the acoustic panels' },
     { group: 'Booth: insulation and sealing', name: 'Rubber-backed floor mat, 2 ft x 3 ft', qty: 1, each: 15, search: 'rubber backed utility mat 2 ft x 3 ft' },
-    { group: 'Booth: door', name: '4" ball-bearing door hinge', qty: 3, each: 8, search: '4 in ball bearing door hinge' },
+    { group: 'Booth: door', name: '4" ball-bearing door hinge', qty: 4, each: 8, search: '4 in ball bearing door hinge' },
     { group: 'Booth: door', name: 'Passage door lever set', qty: 1, each: 22, search: 'passage door lever' },
     { group: 'Booth: door', name: 'EPDM D-profile weatherstrip, 17 ft', qty: 1, each: 9, search: 'EPDM D profile weatherstrip 17 ft', note: 'needs about 15 ft' },
     { group: 'Booth: door', name: 'Door sweep, 36" (cut to 26 3/4")', qty: 1, each: 12, search: 'door sweep 36 in' },
@@ -530,7 +573,7 @@ globalThis.PROJECT = {
     { group: 'Booth: air, light and power', name: '6-outlet power strip, 6 ft cord', qty: 1, each: 12, search: '6 outlet power strip 6 ft cord' },
     { group: 'Booth: air, light and power', name: 'Extension cord, 15 ft, 14 gauge', qty: 1, each: 18, search: '15 ft 14 gauge extension cord', note: 'TBD: length depends on the outlet' },
     { group: 'Booth: air, light and power', name: 'Duct seal putty, 1 lb', qty: 1, each: 5, search: 'duct seal compound 1 lb', note: 'seals the cable port' },
-    { group: 'Cabinet hardware', name: 'Full-overlay soft-close cabinet hinges, 10-pack', qty: 1, each: 25, search: 'full overlay soft close cabinet hinge 10 pack', note: 'needs 8 for the tower and rower doors' },
+    { group: 'Cabinet hardware', name: 'Full-overlay soft-close cabinet hinges, 10-pack', qty: 1, each: 25, search: 'full overlay soft close cabinet hinge 10 pack', note: 'uses all 10: five per gym door' },
     { group: 'Cabinet hardware', name: 'Inset soft-close cabinet hinges, 2-pack', qty: 2, each: 8, search: 'inset soft close cabinet hinge 2 pack', note: 'litter bay doors' },
     { group: 'Cabinet hardware', name: 'Heavy-duty full-extension drawer slides, 44", 250 lb, pair', qty: 1, each: 110, search: 'heavy duty full extension drawer slides 44 in 250 lb', note: 'tower tray; must be the 3/4" thick side-mount kind' },
     { group: 'Cabinet hardware', name: 'Shelf pins, 1/4", 20-pack', qty: 1, each: 4, search: '1/4 in shelf pins 20 pack', note: 'needs 8' },
@@ -546,6 +589,9 @@ globalThis.PROJECT = {
     { group: 'Screws and glue', name: '#8 x 1 1/4" wood screws, 1 lb', qty: 1, each: 9, search: '#8 x 1-1/4 in wood screws 1 lb', note: 'cabinet back, shelf-unit spine, door stops and tray, about 135' },
     { group: 'Screws and glue', name: '1 1/4" coarse pocket-hole screws, 100-pack', qty: 2, each: 7, search: 'Kreg 1-1/4 in coarse pocket hole screws 100', note: 'needs about 105' },
     { group: 'Screws and glue', name: 'Wood glue, 16 oz', qty: 2, each: 8, search: 'Titebond II wood glue 16 oz', note: 'door lamination, the birch booth face and the tower tray' },
+    { group: 'Slat panels (thewoodveneerhub.com, not a Home Depot / Lowe\'s item)', name: 'Slatpanel acoustic slat wood panel, Regular 94.49" x 25.20" x 0.78", Standard finish, colour to be chosen', qty: 5, each: 197, search: 'acoustic wood slat wall panel 94.5 in', note: 'list price before any discount code, plus about $99 flat shipping; each box is two 47.24" halves; order a $2.99 sample of each colour first' },
+    { group: 'Slat panels (thewoodveneerhub.com, not a Home Depot / Lowe\'s item)', name: 'Black wood screws, #8 x 1", 100-pack', qty: 2, each: 7, search: '#8 x 1 in black wood screws 100 pack', note: 'needs about 150; use grey screws if you pick a grey-felt panel' },
+    { group: 'Slat panels (thewoodveneerhub.com, not a Home Depot / Lowe\'s item)', name: 'Cabinet pull screws, #8-32 x 2", 4-pack', qty: 1, each: 4, search: '8-32 x 2 in cabinet pull screws', note: 'pulls now go through door plus slat panel' },
     { group: 'Finish', name: 'Birch iron-on edge banding, 3/4" x 250 ft', qty: 1, each: 38, search: 'birch edge banding 3/4 in x 250 ft', note: 'needs about 110 ft' },
     { group: 'Finish', name: 'Water-based clear satin polyurethane, 1 gal', qty: 2, each: 55, search: 'water based polyurethane clear satin 1 gallon' },
     { group: 'Finish', name: 'Sanding discs, 120 and 220 grit assortment', qty: 2, each: 10, search: 'sanding discs 5 in 120 220 grit assortment' },
