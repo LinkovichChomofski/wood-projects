@@ -175,6 +175,9 @@ objects the piece must hold.
   tip: 'Optional.' }
 ```
 
+Besides `title`, `text`, `tools` and `tip`, a step can carry `do` (an array of numbered actions),
+`check` (an array of things to verify before moving on) and `hardware` (the fixings it uses).
+
 Optional step fields: `phase` (a heading such as "At home" / "At the apartment"), `site: true`
 (this step happens after the move; see `at` above), `view: 'back'` (draw the step picture from
 behind) and `cutaway: true` (leave out parts in front so the inside shows).

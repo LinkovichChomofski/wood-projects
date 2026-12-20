@@ -113,8 +113,14 @@ svg.stock text{text-anchor:middle;dominant-baseline:central;fill:var(--ink)}
 .draw .c1{fill:#ffe3cf}.draw .c2{fill:#f7c29a}.draw .c3{fill:#e9a676}
 .draw [class^=c]{stroke:#7a2f08;stroke-width:1.1}
 .stockitem p{margin:10px 0 2px;font-size:13px}
-.pstep{display:grid;grid-template-columns:1fr 45%;gap:18px;align-items:center;background:var(--panel);break-inside:avoid}
-.pstep.nopic{grid-template-columns:1fr}
+.pstep{display:flow-root;background:var(--panel)}
+.pstep .draw{float:right;width:40%;margin:0 0 8px 18px}
+ol.do{margin:8px 0;padding-left:22px}
+ol.do li{margin:5px 0}
+ul.check{list-style:none;margin:4px 0 8px;padding:0}
+ul.check li{margin:3px 0;padding-left:22px;position:relative}
+ul.check li::before{content:'';position:absolute;left:2px;top:.25em;width:11px;height:11px;border:1.5px solid var(--ink);border-radius:2px}
+.lbl{font-weight:600;margin:10px 0 2px!important}
 .pstep h3{display:flex;gap:10px;align-items:baseline;margin:0 0 6px!important;font-size:16px!important}
 .pstep .n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:13px}
 .pstep p{margin:6px 0}
@@ -130,13 +136,14 @@ svg.stock text{text-anchor:middle;dominant-baseline:central;fill:var(--ink)}
   #page>div{max-width:none}
   .pb{break-before:page}
   h2,h3{break-after:avoid}
-  tr,.stockitem,.pstep,.draw{break-inside:avoid}
+  tr,.stockitem,.draw,li,.tip,.pstep h3{break-inside:avoid}
+  .lbl{break-after:avoid}
   tr.group{break-after:avoid}
   thead{display:table-header-group}
   table{border-radius:0}
   th,td{padding:4px 8px}
   svg.stock{margin:3px 0 8px}
-  .draw svg{max-height:4.2in}
+  .draw svg{max-height:3.3in}
   .pstep .draw svg{max-height:3.1in}
   svg.stock[viewBox$=" 48"]{width:70%}
   a{color:inherit;text-decoration:none}
@@ -321,7 +328,7 @@ function start() {
         const n = i + 1, on = n === state.step, rows = on ? stepRows(n) : [];
         return (s.phase && s.phase !== phase ? `<h3>${esc(phase = s.phase)}</h3>` : '') +
           `<div class="card step ${on ? 'on' : n < state.step ? 'done' : ''}" data-step="${n}"><h2><span class="n">${n}</span>${esc(s.title)}</h2>` +
-          (on ? `<p>${esc(s.text)}</p>${s.tip ? `<p class="tip">${esc(s.tip)}</p>` : ''}` +
+          (on ? stepBody(s) +
             (rows.length ? `<h3>Parts for this step</h3><ul class="parts">${rows.map(partRow).join('')}</ul>` : '') +
             (s.tools ? `<h3>Tools</h3><p>${s.tools.map(esc).join(' · ')}</p>` : '') : '') + `</div>`;
       }).join('');
@@ -407,15 +414,22 @@ function start() {
     if (kind === 'buy') download(`${id}-buy-list.csv`, csv([['Section', 'Item', 'Qty', 'Est. each', 'Est. total', 'Note'], ...plan.buy.map(l => [l.group, l.name, l.qty, l.each, l.qty * l.each, l.note || ''])]));
   });
 
+  // One step's instructions: intro, numbered actions, what to check, fixings used, tip.
+  const stepBody = s => (s.text ? `<p>${esc(s.text)}</p>` : '') +
+    (s.do ? `<ol class="do">${s.do.map(d => `<li>${esc(d)}</li>`).join('')}</ol>` : '') +
+    (s.check ? `<p class="lbl">Check before moving on</p><ul class="check">${s.check.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : '') +
+    (s.hardware ? `<p><b>Hardware:</b> ${esc(s.hardware)}</p>` : '') +
+    (s.tip ? `<p class="tip">${esc(s.tip)}</p>` : '');
+
   // ---------- print pack: everything on one printable page ----------
   function stepsPage() {
     let phase;
     return steps.map((s, i) => {
       const n = i + 1, rows = stepRows(n), pic = drawing(n);
       return (s.phase && s.phase !== phase ? `<h2 class="${phase ? 'pb' : ''}">${esc(phase = s.phase)}</h2>` : i ? '' : '<h2>Build steps</h2>') +
-        `<div class="card pstep ${pic ? '' : 'nopic'}"><div><h3><span class="n">${n}</span>${esc(s.title)}</h3><p>${esc(s.text)}</p>${s.tip ? `<p class="tip">${esc(s.tip)}</p>` : ''}` +
+        `<div class="card pstep"><h3><span class="n">${n}</span>${esc(s.title)}</h3>${pic}${stepBody(s)}` +
         (rows.length ? `<p><b>You need:</b> ${rows.map(r => `${r.qty}× ${esc(r.name)}${r.dims ? ` (${r.dims})` : ''}`).join('; ')}</p>` : '') +
-        (s.tools ? `<p><b>Tools:</b> ${s.tools.map(esc).join(', ')}</p>` : '') + `</div>${pic}</div>`;
+        (s.tools ? `<p><b>Tools:</b> ${s.tools.map(esc).join(', ')}</p>` : '') + `</div>`;
     }).join('');
   }
   function allPage() {

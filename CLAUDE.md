@@ -43,7 +43,12 @@ Rules for project files:
   pulls, anchors, edge banding, sandpaper, finish. `qty` = packs to buy, `each` = estimated pack price,
   `search` = a query that finds it at both stores, `note` = how many are actually used.
 - Steps are written for someone doing it for the first time: exact measurements, which face, which
-  screw, what to check before moving on.
+  screw, what to check before moving on. Per step: `text` (one-line intro), `do` (array of numbered
+  actions, one action each), `check` (array of things to verify before moving on), `hardware` (the
+  fixings and counts this step uses), `tools`, `tip`.
+- After writing steps, audit them against the model: every quoted measurement must match a part's
+  size or position, every screw must be long enough for and able to reach what it fastens, and the
+  per-step hardware counts must add up to the buy list.
 - Prices are estimates and must stay labelled as such.
 
 ## The shop
