@@ -76,7 +76,7 @@ Useful follow-up requests once a project exists:
 - Tape measure: click two points; snaps to corners, edge midpoints and face centres.
 - Section cut along any axis with a slider, to see inside.
 - Explode slider.
-- Shaded, X-ray and wireframe display; colour by material, by unit or by build step.
+- Shaded, Realistic (wood grain, shadows, floor and room walls), X-ray and wireframe display; colour by material, by unit or by build step.
 - Show or hide whole units; hide or isolate individual parts.
 - Overall dimension lines, optional label on every part, and a 5 ft 9 in scale figure.
 - Save the view as a PNG.

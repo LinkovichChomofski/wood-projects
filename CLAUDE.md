@@ -35,6 +35,12 @@ Rules for project files:
   list panels by `asm` name. See `projects/studio-wall.js`.
 - Step drawings in the Print Pack are generated from the parts. Per step: `view: 'back'` draws it from
   behind, `cutaway: true` leaves out parts in front of the ones being added.
+- The 3D view has a Realistic style (grain, shadows, floor). Optional project field `walls: ['back', 'left', 'right']`
+  draws the room walls it stands against. A `ref` part with `slats: '<colour>'` is drawn as an acoustic slat panel:
+  its `color` is the felt, and real slats are added on its +x or +z face.
+- Things that open: give the moving parts `move: '<key>'` and the project `moves: { <key>: { hinge: [x, z], deg } }` (swings about a
+  vertical axis) or `{ slide: [dx, dy, dz] }`; optional `needs: '<key>'` opens that door first. A fixed part with `opens: '<key>'`
+  triggers it. Click in the 3D view, or use Open all.
 - Things that are shown but not cut from stock (cutouts, windows, bought items) are
   `{ name, ref:true, note, color, size, pos, step }`; they appear in 3D only.
 - `mat` is a key in `CATALOG` in `plan.js`. Add missing materials to the catalog, or per project under

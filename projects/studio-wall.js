@@ -8,8 +8,10 @@
 // NOTE: the step text below quotes measurements for H = 84 and BW = 36. If either changes, re-check the text.
 const H = 84;       // overall height. TBD: measure the apartment ceiling (needs H + 12" for the vent ducts on top)
 const BW = 36;      // booth outside width. TBD: tape-out test for sitting room. Gear cabinet gets the rest.
-const X2 = 72;      // where the litter/shelf unit starts
-const XR = 95.875;  // right end, 1/8" under 8 ft
+const PW = 4.5;     // anchor post between the tower cabinet and the rower cabinet
+const GR = BW + 15 + PW + 21.75; // right edge of the gym section: tower cabinet 15", post 4 1/2", rower cabinet 21 3/4"
+const X2 = GR;      // where the litter/shelf unit starts
+const XR = X2 + 23.875; // right end: 101 1/8" overall, inside the 103" available
 const D = 48;       // overall depth
 
 const FL = 2.25;            // booth floor surface (2x4 sleepers on the flat + 3/4" deck)
@@ -49,8 +51,9 @@ for (const [name, x, skinX] of [['Panel B: left wall', 0.5, 0.5 - O], ['Panel C:
 asm = 'Panel D: front frame';
 add(S.frames, A.walls, 'Long wall plate', '2x4', [BW, 1.5, 3.5], [0, WT - 1.5, 43.75]);
 for (const x of [0, BW - 4.5]) add(S.frames, A.walls, 'Door-side bottom plate', '2x4', [4.5, 1.5, 3.5], [x, FL, 43.75]);
-for (const x of [0, 3, BW - 4.5, BW - 1.5]) add(S.frames, A.walls, 'Wall stud', '2x4', [1.5, STUD, 3.5], [x, FL + 1.5, 43.75]);
+for (const x of [0, 3, BW - 4.5, BW - 3, BW - 1.5]) add(S.frames, A.walls, 'Wall stud', '2x4', [1.5, STUD, 3.5], [x, FL + 1.5, 43.75]);
 for (const x of [0, BW - 4.5]) add(S.skins, A.walls, 'Booth face stile', 'birch3/4', [4.5, OUT, 0.75], [x, FL, 47.25]);
+add(S.skins, A.walls, 'Booth anchor strip', 'birch3/4', [4.5, OUT, 0.75], [BW - 4.5, FL, D]); // doubles the right stile for the band rail
 add(S.skins, A.walls, 'Booth face header', 'birch3/4', [BW - 9, 1.5, 0.75], [4.5, WT - 1.5, 47.25]);
 
 asm = 'Panel E: ceiling';
@@ -79,23 +82,28 @@ ref(S.insul, A.services, 'Cable port', '2" hole through the right wall into the 
 for (const y of [FL + 26.75, FL + 39.75]) for (const x of [4.5, BW - 5.25]) add(S.test, A.desk, 'Desk cleat', '1x2', [0.75, 1.5, 14], [x, y, 4.5]);
 add(S.test, A.desk, 'Booth desk', 'birch3/4', [BW - 9, 0.75, 14], [4.5, FL + 28.25, 4.5]);
 
-// ---------- GEAR CABINET (x BW..X2): pull-up tower bay on a pull-out tray | rower bay, floorless ----------
-// It is 49 1/4" deep, 1 1/4" proud of its neighbours: the 47" deep tower needs it, and the sides use a full 48" sheet width.
+// ---------- GEAR CABINETS (x BW..GR): tower cabinet | anchor post | rower cabinet ----------
+// Two separate boxes with a solid post sandwiched between them. The post and the booth's right stile each carry a
+// band anchor rail, 19 1/2" apart, either side of the narrow tower door.
+// The boxes are 49 1/4" deep, 1 1/4" proud of their neighbours: the 47" deep tower needs it, and the sides use a full 48" sheet width.
 unit = 'Gear cabinet';
-const GW = X2 - BW - 1.5;   // inside width, 34 1/2"
-const GX = BW + 0.75;       // inside face of the left side
+const GX = BW + 0.75;       // inside face of the tower cabinet's left side
 const TB = 13.5;            // tower bay width: 10 1/2" tray floor + two 3/4" lips + two 3/4" slides
+const PX = GX + TB + 0.75;  // left face of the anchor post
+const RL = PX + PW;         // left face of the rower cabinet
+const RX = RL + 0.75, RW = GR - 0.75 - RX; // rower bay, 20 1/4" clear
 const GF = 48.5;            // front edge of the sides; doors sit in front of this
-const SH = 66;              // underside of the fixed shelf (tower on its tray tops out at 63 3/4")
-// the back covers the back edges of everything, so it screws straight into them
-add(S.gear, A.gear, 'Gear cabinet back', 'birch1/2', [X2 - BW, H, 0.5], [BW, 0, 0]);
-for (const x of [BW, X2 - 0.75]) add(S.gear, A.gear, 'Gear cabinet side', 'ply3/4', [0.75, H, 48], [x, 0, 0.5]);
-add(S.gear, A.gear, 'Gear cabinet top', 'ply3/4', [GW, 0.75, 48], [GX, H - 0.75, 0.5]);
-add(S.gear, A.gear, 'Gear cabinet shelf', 'birch3/4', [GW, 0.75, 48], [GX, SH, 0.5]);
-add(S.gear, A.gear, 'Gear cabinet divider', 'ply3/4', [0.75, SH, 48], [GX + TB, 0, 0.5]);
-add(S.gear, A.gear, 'Tower bay floor', 'ply3/4', [TB, 0.75, 48], [GX, 0, 0.5]); // ties the divider to the left side
-// rower bay: no floor (the rower rolls in on its own wheels), two shelves on pins above it
-const RX = GX + TB + 0.75, RW = X2 - 0.75 - RX; // 20 1/4" clear
+const SH = 66;              // underside of the fixed shelves (tower on its tray tops out at 63 3/4")
+// the backs cover the back edges of everything, so they screw straight into them
+add(S.gear, A.gear, 'Tower cabinet back', 'birch1/2', [PX - BW, H, 0.5], [BW, 0, 0]);
+add(S.gear, A.gear, 'Rower cabinet back', 'birch1/2', [GR - RL, H, 0.5], [RL, 0, 0]);
+for (const x of [BW, PX - 0.75, RL, GR - 0.75]) add(S.gear, A.gear, 'Gear cabinet side', 'ply3/4', [0.75, H, 48], [x, 0, 0.5]);
+add(S.gear, A.gear, 'Tower cabinet top', 'ply3/4', [TB, 0.75, 48], [GX, H - 0.75, 0.5]);
+add(S.gear, A.gear, 'Tower cabinet shelf', 'birch3/4', [TB, 0.75, 48], [GX, SH, 0.5]);
+add(S.gear, A.gear, 'Tower bay floor', 'ply3/4', [TB, 0.75, 48], [GX, 0, 0.5]);
+// rower cabinet: no floor (the rower rolls in on its own wheels), a fixed shelf and two shelves on pins above it
+add(S.gear, A.gear, 'Rower cabinet top', 'ply3/4', [RW, 0.75, 48], [RX, H - 0.75, 0.5]);
+add(S.gear, A.gear, 'Rower cabinet shelf', 'birch3/4', [RW, 0.75, 48], [RX, SH, 0.5]);
 for (const y of [44, 55]) add(S.gear, A.gear, 'Adjustable shelf', 'birch3/4', [RW - 0.125, 0.75, 24], [RX + 0.0625, y, 22.5]);
 // tower tray, pre-built: floor + two side lips that carry the slides + thin end lips
 asm = 'Tower tray';
@@ -105,44 +113,81 @@ for (const z of [0.625, 48.125]) add(S.gear, A.gear, 'Tray end lip', 'ply1/4', [
 asm = null;
 for (const x of [GX, GX + 12.75]) ref(S.gear, A.gear, 'Drawer slide', '44" heavy-duty full-extension slide, 3/4" thick, centred 2 3/4" above the room floor', '#8d949a', [0.75, 2, 44], [x, 1.75, 2.5]);
 ref(A.doors, null, 'Pull-up tower (collapsed)', 'Your tower: 10" wide x 47" deep x 62" tall, 30 to 40 lb, standing on the tray', '#6f7f8f', [10, 62, 47], [GX + 1.75, 1.75, 1]);
-// doors: narrow one for the tower bay, wider one for the rower bay; they meet on the divider, 1/8" gaps
-const DM = GX + TB + 0.375; // divider centre line
-add(S.gear, A.doors, 'Tower bay door', 'birch3/4', [DM - 0.0625 - (BW + 0.125), H - 0.625, 0.75], [BW + 0.125, 0.5, GF]);
-add(S.gear, A.doors, 'Rower bay door', 'birch3/4', [X2 - 0.125 - (DM + 0.0625), H - 0.625, 0.75], [DM + 0.0625, 0.5, GF]);
+// doors: each covers its own cabinet, 1/8" clear of the booth stile, the post and the shelf unit
+add(S.gear, A.doors, 'Tower bay door', 'birch3/4', [PX - 0.0625 - (BW + 0.125), H - 0.625, 0.75], [BW + 0.125, 0.5, GF]);
+add(S.gear, A.doors, 'Rower bay door', 'birch3/4', [GR - 0.125 - (RL + 0.125), H - 0.625, 0.75], [RL + 0.125, 0.5, GF]);
+// Anchor post: three 2x4s glued into a solid 4 1/2" x 3 1/2" post with a doubled birch face, screwed to from inside both cabinets.
+asm = 'Anchor post';
+for (const x of [PX, PX + 1.5, PX + 3]) add(S.gear, A.gear, 'Anchor post stud', '2x4', [1.5, H, 3.5], [x, 0, GF - 3.5]);
+for (const z of [GF, GF + 0.75]) add(S.gear, A.gear, 'Anchor post face', 'birch3/4', [PW, H, 0.75], [PX, 0, z]);
+asm = 'Rear spacer'; // same pack-out at the back, so the two cabinets are tied front and back
+for (const x of [PX, PX + 1.5, PX + 3]) add(S.gear, A.gear, 'Rear spacer stud', '2x4', [1.5, H, 3.5], [x, 0, 0]);
+asm = null;
+// ponytail: the 4 1/2" slot between the cabinets is open at the top (84" up, out of sight); add a cap strip if dust matters
+// ponytail: rails drawn 2" x 72" from 8" up, centred on the middle stud; real size and hole pattern TBD
+ref(A.doors, null, 'Band anchor rail', 'Muscle-Kik wall anchor rail on the anchor post, 19 1/2" centre to centre from the other. TBD: confirm its length, width and hole spacing', '#1f1f1f', [2, 72, 1.25], [PX + 1.25, 8, GF + 1.5]);
+unit = 'Voice booth';
+ref(A.doors, null, 'Band anchor rail', 'Muscle-Kik wall anchor rail on the right-hand booth stile. TBD: confirm its length, width and hole spacing', '#1f1f1f', [2, 72, 1.25], [BW - 3.25, 8, D + 0.75]);
 
 // ---------- LITTER + SHELF UNIT (x X2..XR), opens toward the right end ----------
 unit = 'Litter + shelf unit';
 const UD = XR - X2; // 23 7/8"
+const UH = 52;      // this unit stops at 52": there is a wall thermostat above it
 // the spine (the unit's back, against the gear cabinet) covers the edges of everything else
-add(S.unit, A.unit, 'Shelf unit spine', 'birch1/2', [0.5, H, D], [X2, 0, 0]);
-add(S.unit, A.unit, 'Shelf unit back end panel', 'ply3/4', [UD - 0.5, H, 0.75], [X2 + 0.5, 0, 0]);
-add(S.unit, A.unit, 'Shelf unit front end panel', 'birch3/4', [UD - 0.5, H, 0.75], [X2 + 0.5, 0, 47.25]);
-add(S.unit, A.unit, 'Shelf unit top', 'ply3/4', [UD - 0.5, 0.75, 46.5], [X2 + 0.5, H - 0.75, 0.75]);
+add(S.unit, A.unit, 'Shelf unit spine', 'birch1/2', [0.5, UH, D], [X2, 0, 0]);
+add(S.unit, A.unit, 'Shelf unit back end panel', 'ply3/4', [UD - 0.5, UH, 0.75], [X2 + 0.5, 0, 0]);
+add(S.unit, A.unit, 'Shelf unit front end panel', 'birch3/4', [UD - 0.5, UH, 0.75], [X2 + 0.5, 0, 47.25]);
+add(S.unit, A.unit, 'Shelf unit top', 'birch3/4', [UD - 0.5, 0.75, 46.5], [X2 + 0.5, UH - 0.75, 0.75]); // visible at this height, so birch
 add(S.unit, A.unit, 'Litter bay floor', 'ply3/4', [UD - 0.5, 0.75, 46.5], [X2 + 0.5, 0, 0.75]);
-add(S.unit, A.unit, 'Litter bay ceiling', 'birch3/4', [UD - 0.5, 0.75, 46.5], [X2 + 0.5, 26, 0.75]);
-add(S.unit, A.unit, 'Shelf divider', 'birch3/4', [UD - 0.5, H - 27.5, 0.75], [X2 + 0.5, 26.75, 23.625]);
-for (const y of [40.25, 54.5, 68.75]) for (const z of [0.75, 24.375]) add(S.unit, A.unit, 'Shelf', 'birch3/4', [UD - 0.5, 0.75, 22.875], [X2 + 0.5, y, z]);
-for (const z of [0.875, 24.0625]) add(S.unit, A.doors, 'Litter bay door', 'birch3/4', [0.75, 25, 23.0625], [XR - 0.75, 0.875, z]);
+const LC = 38.625; // underside of the one shelf above the litter bay; the doors run right up to it
+add(S.unit, A.unit, 'Litter bay ceiling', 'birch3/4', [UD - 0.5, 0.75, 46.5], [X2 + 0.5, LC, 0.75]); // this is the open shelf
+add(S.unit, A.unit, 'Shelf divider', 'birch3/4', [UD - 0.5, UH - 0.75 - (LC + 0.75), 0.75], [X2 + 0.5, LC + 0.75, 23.625]); // props the top mid-span
+for (const z of [0.875, 24.0625]) add(S.unit, A.doors, 'Litter bay door', 'birch3/4', [0.75, LC - 1, 23.0625], [XR - 0.75, 0.875, z]);
 ref(S.unit, A.doors, 'Cat entry', 'Cutout 8" wide x 9" tall in the rear litter door, 2" up from its bottom edge', '#333', [1.8, 9, 8], [XR - 0.825, 2.875, 8]);
-// The 16" x 24" box goes in sideways (24" along the bay) toward the front; the cats walk in at the rear and turn.
-ref(A.doors, null, 'Litter box', 'Your 16" x 24" box, placed sideways. Bay is 46 1/2" wide x 22 5/8" clear depth x 25 1/4" tall inside', '#8fa3ad', [16, 8, 24], [X2 + 3.5, 0.75, 22]);
+// Litter box on a pull-out tray in the front part of the bay. It slides out toward the open (right) end on 20" slides:
+// one slide on the front end panel, the other on a rail screwed to the bay floor. The rear 18 3/4" stays a landing for the cats.
+add(S.unit, A.unit, 'Litter tray rail', 'ply3/4', [22, 3.5, 0.75], [X2 + 0.5, 0.75, 19.5]);
+asm = 'Litter tray';
+const TX = XR - 1 - 20; // tray sits 1/4" behind the doors
+add(S.unit, A.unit, 'Litter tray floor', 'ply3/4', [20, 0.75, 24.5], [TX, 1, 21.5]);
+for (const z of [20.75, 46]) add(S.unit, A.unit, 'Litter tray side lip', 'ply3/4', [20, 3, 0.75], [TX, 1, z]);
+for (const x of [TX, TX + 19.25]) add(S.unit, A.unit, 'Litter tray end lip', 'ply3/4', [0.75, 2.25, 24.5], [x, 1.75, 21.5]);
+asm = null;
+for (const z of [20.25, 46.75]) ref(S.unit, A.unit, 'Drawer slide', '20" full-extension side-mount slide, 1/2" thick', '#8d949a', [20, 1.8, 0.5], [TX, 1.6, z]);
+ref(A.doors, null, 'Litter box', 'Your 16" x 24" box on the pull-out tray. The tray is 18 1/2" x 24 1/2" inside its lips; the bay is 37 7/8" tall inside', '#8fa3ad', [16, 8, 24], [TX + 2, 1.75, 21.75]);
+
+// Hidden drawer: the open shelf has an apron under the top on both halves. The rear one is fixed; the front one is the
+// face of a shallow drawer on wooden runners, held shut by a magnetic child-safety lock and pushed out by a spring latch.
+add(S.unit, A.unit, 'Shelf apron', 'birch3/4', [0.75, 3.75, 22.875], [XR - 0.75, UH - 4.5, 0.75]);
+for (const z of [24.375, 45.75]) add(S.unit, A.unit, 'Hidden drawer runner', '1x2', [21, 0.75, 1.5], [XR - 21.75, UH - 4.5, z]);
+asm = 'Hidden drawer';
+add(S.unit, A.unit, 'Hidden drawer face', 'birch3/4', [0.75, 3.75, 22.75], [XR - 0.75, UH - 4.5625, 24.4375]);
+add(S.unit, A.unit, 'Hidden drawer bottom', 'ply1/2', [21, 0.5, 22.5], [XR - 21.75, UH - 3.75, 24.5625]);
+for (const z of [24.5625, 46.5625]) add(S.unit, A.unit, 'Hidden drawer side', 'ply1/2', [21, 2.25, 0.5], [XR - 21.75, UH - 3.25, z]);
+for (const x of [XR - 21.75, XR - 1.25]) add(S.unit, A.unit, 'Hidden drawer end', 'ply1/2', [0.5, 2.25, 21.5], [x, UH - 3.25, 25.0625]);
+asm = null;
 
 // ---------- SLAT PANELS on every face that looks into the room (bought panels, cut to size) ----------
-// Slatpanel from thewoodveneerhub.com: slats on acoustic felt, 25.2" wide x 0.78" thick, sold as 94.49" "Regular"
-// boxes holding two 47.24" halves that butt together. Screwed through the felt into the plywood behind,
+// Oak acoustic slat panels on black felt (likely from Costco). Sized here as 25.2" wide x 0.78" thick in 47.24" pieces,
+// the size of the Slatpanel product first looked at. TBD: re-check against the panels actually bought. Screwed through the felt into the plywood behind,
 // so hooks and small shelves can be screwed on anywhere between slats. Kept back from hinge edges so doors can swing.
-const SL = 0.78, OAK = '#d8bc8e', slat = (at, what, size, pos) => ref(S.clad, at, 'Slat panel', 'Slatpanel acoustic slat panel, 0.78" thick: ' + what, OAK, size, pos);
+const SL = 0.78, OAK = '#d9bf93', FELT = '#1d1d1d';
+const slat = (at, what, size, pos) => { ref(S.clad, at, 'Slat panel', 'Oak acoustic slat panel on black felt, 0.78" thick: ' + what, FELT, size, pos); parts[parts.length - 1].slats = OAK; };
 unit = 'Voice booth';
 slat(A.walls, 'left booth stile, 3 1/2" x 77 3/4" (stops 1" short of the door for the hinges)', [3.5, OUT, SL], [0, FL, D]);
-slat(A.walls, 'right booth stile, 4 1/2" x 77 3/4"', [4.5, OUT, SL], [BW - 4.5, FL, D]);
 slat(A.door, 'booth door, 24" x 76", 1" in from the hinge edge', [24, OUT - 1.75, SL], [5.625, FL + 0.125, D]);
+slat(A.walls, 'above the booth door, 27" x 1 1/2", on the birch header', [BW - 9, 1.5, SL], [4.5, WT - 1.5, D]);
+slat(A.ceil, 'booth ceiling edge, 36" x 4", on the front of Panel E', [BW, H - WT, SL], [0, WT, D]);
 unit = 'Gear cabinet';
-slat(A.doors, 'tower door, 13 11/16" x 83 3/8", 3/4" in from the hinge edge', [DM - 0.0625 - (BW + 0.875), H - 0.625, SL], [BW + 0.875, 0.5, GF + 0.75]);
-slat(A.doors, 'rower door, 20 7/16" x 83 3/8", 3/4" in from the hinge edge', [X2 - 0.875 - (DM + 0.0625), H - 0.625, SL], [DM + 0.0625, 0.5, GF + 0.75]);
+slat(A.doors, 'tower door, 13 13/16" x 83 3/8", 1" in from the hinge edge', [PX - 0.0625 - (BW + 1.125), H - 0.625, SL], [BW + 1.125, 0.5, GF + 0.75]);
+slat(A.doors, 'rower door, 20 3/4" x 83 3/8", 3/4" in from the hinge edge', [GR - 0.875 - (RL + 0.125), H - 0.625, SL], [RL + 0.125, 0.5, GF + 0.75]);
 unit = 'Litter + shelf unit';
-slat(A.unit, 'shelf-unit front, 23 7/8" x 84"', [UD, H, SL], [X2, 0, D]);
-slat(A.doors, 'rear litter door, 22 13/16" x 25", 1/4" in from the hinge edge', [SL, 25, 22.8125], [XR, 0.875, 1.125]);
-slat(A.doors, 'front litter door, 22 13/16" x 25", 1/4" in from the hinge edge', [SL, 25, 22.8125], [XR, 0.875, 24.0625]);
+slat(A.unit, 'shelf-unit front, 23 7/8" x 52"', [UD, UH, SL], [X2, 0, D]);
+unit = 'Gear cabinet'; // its right side shows above the low shelf unit
+slat(A.gear, 'rower cabinet right side above the shelf unit, 47" x 32"', [SL, H - UH, 47], [GR, UH, 0.5]);
+unit = 'Litter + shelf unit';
+slat(A.doors, 'rear litter door, 22 13/16" x 37 5/8", 1/4" in from the hinge edge', [SL, LC - 1, 22.8125], [XR, 0.875, 1.125]);
+slat(A.doors, 'front litter door, 22 13/16" x 37 5/8", 1/4" in from the hinge edge', [SL, LC - 1, 22.8125], [XR, 0.875, 24.0625]);
 
 // The gear cabinet is 1 1/4" deeper than its neighbours, so the booth and shelf unit stand 1 1/4" further
 // off the long wall. Nothing is recut and all three fronts finish in one plane.
@@ -150,10 +195,35 @@ const GO = GF + 0.75 - D;
 for (const p of parts) if (p.group !== 'Gear cabinet') p.pos[2] += GO;
 
 const HOME = 'Part 1: at home. Cut, finish and pre-build', APT = 'Part 2: at the apartment. Assemble';
+// What opens when you click it in the 3D view. Hinges are [x, z] of the pivot (final positions, after the shift above).
+const moves = {
+  boothDoor: { hinge: [4.625, D + GO], deg: -90 },
+  towerDoor: { hinge: [BW + 0.125, GF + 0.75], deg: -90 },
+  rowerDoor: { hinge: [GR - 0.125, GF + 0.75], deg: 90 },
+  towerTray: { slide: [0, 0, 44], needs: 'towerDoor' },
+  litterRear: { hinge: [XR, 0.875 + GO], deg: 90 },
+  litterFront: { hinge: [XR, 47.125 + GO], deg: -90 },
+  litterTray: { slide: [20, 0, 0], needs: 'litterFront' }, // ponytail: really needs both litter doors open; one `needs` is enough to show it
+  hiddenDrawer: { slide: [14, 0, 0] },
+};
+const mv = (key, test) => parts.forEach(p => { if (test(p)) p.move = key; });
+const note = text => p => (p.note || '').includes(text);
+mv('boothDoor', p => p.asm === 'Panel G: booth door' || note(': booth door,')(p));
+mv('towerDoor', p => p.name === 'Tower bay door' || note(': tower door,')(p));
+mv('rowerDoor', p => p.name === 'Rower bay door' || note(': rower door,')(p));
+mv('towerTray', p => p.asm === 'Tower tray' || p.name === 'Pull-up tower (collapsed)');
+mv('litterRear', p => (p.name === 'Litter bay door' && p.pos[2] < 10) || p.name === 'Cat entry' || note('rear litter door')(p));
+mv('litterFront', p => (p.name === 'Litter bay door' && p.pos[2] > 10) || note('front litter door')(p));
+mv('litterTray', p => p.asm === 'Litter tray' || p.name === 'Litter box');
+mv('hiddenDrawer', p => p.asm === 'Hidden drawer');
+for (const p of parts) if (p.name === 'Drawer slide') p.opens = p.group === 'Gear cabinet' ? 'towerTray' : 'litterTray'; // clicking a slide pulls its tray
+
 globalThis.PROJECT = {
+  moves,
   name: 'Studio Wall: Booth, Gear Cabinet, Litter + Shelves',
-  description: 'Corner unit, 8 ft long x 50 in deep x 7 ft tall, in light birch with wood slat acoustic panels on every face that looks into the room. Left: insulated voice booth with a sealed door. Middle: gym cabinet with a narrow door and pull-out tray for the collapsed pull-up tower, and a floor-level bay for the folded rower with adjustable shelves above. Right: hidden litter bay with open shelves above, facing the right end. It is a flat-pack: everything is cut, finished, pre-built into labelled panels and test-assembled at home, then driven to the apartment and put together with a drill/driver. Nothing is glued between panels or fastened to the walls, so it comes apart the same way.',
+  description: 'Corner unit, 101 1/8 in long x 50 in deep x 7 ft tall, in light birch with wood slat acoustic panels on every face that looks into the room. Left: insulated voice booth with a sealed door. Middle: a narrow gym cabinet with a pull-out tray for the collapsed pull-up tower, and a second cabinet with a floor-level bay for the folded rower and adjustable shelves above. Two band anchor rails stand 19 1/2 in apart either side of the narrow tower door: one on the reinforced right-hand booth stile, one on a solid post between the two gym cabinets. Right: hidden litter bay behind tall doors with the litter box on a pull-out tray and one open shelf above, facing the right end, with a hidden drawer under the top that opens with a magnetic key; this unit is only 52 in tall, to stay below a wall thermostat. It is a flat-pack: everything is cut, finished, pre-built into labelled panels and test-assembled at home, then driven to the apartment and put together with a drill/driver. Nothing is glued between panels or fastened to the walls, so it comes apart the same way.',
   parts,
+  walls: ['back', 'left'], // room walls it stands against, drawn in the Realistic 3D style
   steps: [
     // ============================== PART 1: AT HOME ==============================
     { phase: HOME, title: 'Confirm the numbers and the move', tools: ['Tape measure', 'Painter\'s tape', 'Notepad'],
@@ -161,13 +231,13 @@ globalThis.PROJECT = {
       do: [
         `Measure floor to ceiling in the corner, in three places. You need at least 96": the unit is 84" tall and the duct and fan on top of the booth need about 12" more.`,
         `Tape the booth interior on the floor: 27" wide by 39 1/4" deep. Put your chair and mic stand inside the tape and sit, stand and turn around. Tape the door swing too: the door is 26 3/4" wide and opens outward toward the side wall.`,
-        `Tape the full footprint: 96" along the long wall by 50" out from it, plus the baseboard thickness and 1/4". Check nothing is in the way (vents, radiators, window trim, switches).`,
+        `Tape the full footprint: 101 1/8" along the long wall by 50" out from it, plus the baseboard thickness and 1/4". Check nothing is in the way (vents, radiators, window trim, switches).`,
         `Find the outlets on both walls inside the footprint and write down each one's distance from the corner and height. The booth's cable port and the cord route depend on this.`,
         `Measure the baseboard thickness. Every unit sits that far off the wall, so the real footprint is that much bigger.`,
-        `Measure the route in: every doorway width and height, stair turns, elevator depth. The largest pieces are the shelf-unit spine (84" x 48" x 1/2"), the two gear cabinet sides (84" x 48" x 3/4") and the booth wall panels (up to 39 3/4" x 77 3/4" x 4", about 70 to 90 lb).`,
+        `Measure the route in: every doorway width and height, stair turns, elevator depth. The largest pieces are the four gear cabinet sides (84" x 48" x 3/4") and the booth wall panels (up to 39 3/4" x 77 3/4" x 4", about 70 to 90 lb).`,
         `Book the vehicle: you need a flat cargo space at least 7 ft x 4 ft (pickup, cargo van or rented trailer).`,
       ],
-      check: ['Ceiling is 96" or more.', 'You are happy with the taped booth size, sitting and standing.', 'An 84" x 48" panel can make every turn on the way in.'],
+      check: ['Ceiling is 96" or more.', 'You are happy with the taped booth size, sitting and standing.', 'An 84" x 48" panel can make every turn on the way in.', 'The thermostat is more than 52" above the floor, and you know how far it is from the corner.'],
       tip: 'If the height or booth width has to change, tell me before cutting and I will regenerate the plans. Standing headroom in the booth is about 75" once the 2" ceiling panel is up.' },
 
     { phase: HOME, title: 'Buy, check and stage the materials', tools: ['Buy List', 'Tape measure', 'Straightedge'],
@@ -186,62 +256,73 @@ globalThis.PROJECT = {
       text: 'Follow the Cut List and the cutting diagrams, one material at a time. Every part gets a name label the moment it is cut.',
       do: [
         `Set up two sawhorses with a sheet of rigid foam or sacrificial 2x4s on top so a full plywood sheet is supported on both sides of every cut.`,
-        `Break each sheet down with the circular saw and straightedge, cutting each part 1/4" oversize. Several parts are a full 48" wide and keep both factory edges (the shelf-unit spine, the gear cabinet sides, top, shelf, divider and tower bay floor), so check the diagram before the first cut on each sheet.`,
-        `Trim every plywood part to its exact size on the table saw. Cut matching parts (the two gear cabinet sides, the six shelves, the two end panels) with the same fence setting, one after the other.`,
+        `Break each sheet down with the circular saw and straightedge, cutting each part 1/4" oversize. Several parts are a full 48" wide and keep both factory edges (the shelf-unit spine, the gear cabinet sides, tops, shelves and tower bay floor), so check the diagram before the first cut on each sheet.`,
+        `Trim every plywood part to its exact size on the table saw. Cut matching parts (the four gear cabinet sides, the two shelf-unit end panels) with the same fence setting, one after the other.`,
         `Check each large part for square by measuring both diagonals. They should match within 1/16".`,
-        `Cut the 2x4s on the miter saw. Trim 1/2" off one end of each board first to get a clean square end. Use a stop block: all 15 wall studs at 74 3/4", four side plates at 39 3/4", ten pieces at 36" (five floor sleepers, three long wall plates, two ceiling rims), four ceiling joists at 45", two bottom plates at 4 1/2".`,
+        `Cut the 2x4s on the miter saw. Trim 1/2" off one end of each board first to get a clean square end. Use a stop block: all 16 wall studs at 74 3/4", four side plates at 39 3/4", ten pieces at 36" (five floor sleepers, three long wall plates, two ceiling rims), four ceiling joists at 45", two bottom plates at 4 1/2". Then six at 84" (three for the anchor post, three for its rear spacer): pick the straightest boards for the post.`,
         `Cut the 1x2s: two door stops at 76 1/4", one at 25 1/2", four desk cleats at 14".`,
         `Label each part with painter's tape on a face that will be hidden: its name from the Cut List, and for booth parts the panel letter (A back, B left, C right, D front, E ceiling, F floor, G door).`,
         `Stack parts by unit: booth, gear cabinet, shelf unit.`,
       ],
-      check: ['Count every line of the Cut List against your stacks.', 'The two gear cabinet sides are identical; so are the two shelf-unit end panels and all six shelves.'],
+      check: ['Count every line of the Cut List against your stacks.', 'The four gear cabinet sides are identical; so are the two shelf-unit end panels.'],
       tip: 'Cut birch with the good face up on the table saw and good face down with a circular saw, using a fine-tooth plywood blade, so the veneer does not chip.' },
 
-    { phase: HOME, title: 'Machine and test-fit the gear cabinet', tools: ['Pocket-hole jig', 'Drill/driver', '1/8" and 1/4" drill bits', '35 mm Forstner bit', 'Hole saw, 2"', 'Forstner or spade bit, 1 1/2"', 'Square', 'Level', 'Clamps', 'Wood glue', 'Pencil'],
-      text: 'All drilling happens now, before finishing, so the finish is never chipped. The cabinet is 36" wide, 84" tall and 49 1/4" deep with its doors on: 1 1/4" deeper than the booth and shelf unit, because the tower is 47" deep. At the apartment the other two units stand 1 1/4" further off the wall, so all three fronts line up. Inside, a divider makes a 13 1/2" bay on the left for the pull-up tower on a pull-out tray, and a 20 1/4" bay on the right for the rower, which has no floor so the rower rolls straight in.',
+    { phase: HOME, title: 'Machine and test-fit the gear cabinets and the anchor post', tools: ['Pocket-hole jig', 'Drill/driver', '1/8" and 1/4" drill bits', '35 mm Forstner bit', 'Hole saw, 2"', 'Forstner or spade bit, 1 1/2"', 'Square', 'Level', 'Clamps', 'Wood glue', 'Pencil'],
+      text: 'All drilling happens now, before finishing, so the finish is never chipped. The gym section is two separate boxes with a solid post between them: the TOWER cabinet (15" wide, for the pull-up tower on a pull-out tray), the ANCHOR POST (4 1/2" wide, carries one band rail) and the ROWER cabinet (21 3/4" wide, no floor so the rower rolls straight in). Together they are 41 1/4" wide, 84" tall and 49 1/4" deep with the doors on: 1 1/4" deeper than the booth and shelf unit, because the tower is 47" deep. All four sides are identical 84" x 48" panels until they are drilled, so label each one as you go: T-LEFT, T-RIGHT, R-LEFT, R-RIGHT.',
       do: [
-        `Pocket holes, jig and collar set for 3/4" material, five along each 48" edge (2" from each end and three spaced evenly between): on the upper face of the TOP (48" x 34 1/2"), the upper face of the SHELF (48" x 34 1/2") and the upper face of the TOWER BAY FLOOR (48" x 13 1/2").`,
-        `On the inside face of both SIDES (84" x 48"), draw a line across 66" up from the bottom: the underside of the shelf sits on this line.`,
-        `Shelf-pin holes for the rower bay: on the inside face of the RIGHT side and on one face of the DIVIDER (66" x 48"), drill two columns of 1/4" holes, 3/8" deep, 4" and 22" back from the front edge, every 2" from 36" to 62" up from the bottom. Clamp a strip of pegboard on as a drilling guide and wrap tape round the bit as a depth stop. The drilled face of the divider faces right.`,
-        `Hinge cups: on the back face of each DOOR, bore five 35 mm cups, 1/2" deep, centred 7/8" in from the hinge edge, at 6", 24 5/8", 43 3/16", 61 3/4" and 80 3/8" up from the bottom of the door. Five hinges per door, because each door carries about 35 lb of slat panel. The narrow tower door (14 7/16" wide) is hinged on its left edge; the rower door (21 3/16" wide) on its right edge.`,
-        `Hinge plates: on the inside face of each side, screw the five mounting plates on a line 1 1/2" back from the front edge, centred 6 1/2", 25 1/8", 43 11/16", 62 1/4" and 80 7/8" up from the floor (the doors hang 1/2" off the floor; the lowest plate sits above the tray slide).`,
-        `Cable holes: in the LEFT side (the one against the booth), drill a 2" hole centred 34 1/4" up from the bottom and 10" in from the back edge. It lines up with the booth's cable port. In the BACK panel (36" x 84"), drill a 2" hole near the top of the tower bay, about 70" up and 8" in from the left edge, so the cord drops down behind the cabinet to the outlet and never crosses the tray.`,
+        `Pocket holes, jig and collar set for 3/4" material, five along each 48" edge (2" from each end and three spaced evenly between), on the upper face of: the tower cabinet TOP, SHELF and BAY FLOOR (each 48" x 13 1/2") and the rower cabinet TOP and SHELF (each 48" x 20 1/4").`,
+        `On the inside face of all four SIDES, draw a line across 66" up from the bottom: the underside of the fixed shelf sits on this line.`,
+        `Shelf-pin holes: on the inside faces of R-LEFT and R-RIGHT, drill two columns of 1/4" holes, 3/8" deep, 4" and 22" back from the front edge, every 2" from 36" to 62" up from the bottom. Clamp a strip of pegboard on as a drilling guide and wrap tape round the bit as a depth stop.`,
+        `Hinge cups: on the back face of each DOOR, bore five 35 mm cups, 1/2" deep, centred 7/8" in from the hinge edge, at 6", 24 5/8", 43 3/16", 61 3/4" and 80 3/8" up from the bottom of the door. Five hinges per door, because each door carries about 35 lb of slat panel. The narrow tower door (14 13/16" wide) is hinged on its left edge; the rower door (21 1/2" wide) on its right edge.`,
+        `Hinge plates: on the inside face of T-LEFT and of R-RIGHT, screw the five mounting plates on a line 1 1/2" back from the front edge, centred 6 1/2", 25 1/8", 43 11/16", 62 1/4" and 80 7/8" up from the floor (the doors hang 1/2" off the floor; the lowest plate sits above the tray slide).`,
+        `Cable holes: in T-LEFT (the side against the booth), drill a 2" hole centred 34 1/4" up from the bottom and 10" in from the back edge. It lines up with the booth's cable port. In the tower cabinet BACK (15" x 84"), drill a 2" hole about 70" up and centred side to side, so the cord drops down behind the cabinet to the outlet and never crosses the tray.`,
         `Build the tower tray: glue and screw the two side lips (3 1/2" x 47 1/4") to the long edges of the tray floor (10 1/2" x 47 1/4"), bottom edges flush, with six pre-drilled 1 5/8" screws per side. Glue the two 1/4" end lips (12" x 3 1/2") across the ends and fix each with four 1 1/4" screws into the ends of the side lips and floor. The tray is 12" wide, 47 3/4" long and 47 1/4" inside.`,
         `Drill a 1 1/2" finger hole through the tray's front end lip, centred side to side and 2 1/4" up from the bottom edge. Sand it smooth.`,
-        `Test-fit the carcass on a flat floor: stand the two sides and clamp the top between them, flush with their top, front and back edges; drive its ten pocket screws.`,
-        `Lay the tower bay floor on the ground against the left side, pocket holes up, flush front and back. Stand the divider on the ground against the floor's other edge, drilled face to the right. Drive the floor's ten pocket screws into the left side and the divider.`,
-        `Lift the shelf onto the top of the divider with its underside on the 66" lines. Drive its ten pocket screws into the sides, then five pre-drilled 1 5/8" screws down through the shelf into the top edge of the divider, on a line 13 7/8" from the left side.`,
-        `Hold the back against the rear, flush all round. Pre-drill with the 1/8" bit and drive a 1 1/4" screw every 8", 3/8" in from the edge, into the back edges of both sides and the top, then every 8" into the divider and four each into the shelf and the tower bay floor.`,
-        `Slides: pull the two halves of each slide apart. Screw the cabinet halves to the left side and to the left face of the divider, level, centred 2 3/4" above the ground (2" above the tower bay floor), front ends 1/4" back from the front edge. Screw the tray halves along the outside of the tray's side lips, centred 1 3/4" up from the tray's underside, front ends flush with the front of the side lips.`,
+        `Test-fit the tower cabinet lying down: lay T-LEFT flat, inside face up. Stand the bay floor on it flush with the bottom end, the shelf with its underside on the 66" line and the top flush with the top end, pocket holes facing up the cabinet, all flush with the front and back edges. Drive five pocket screws into each. Lay T-RIGHT on top, line it up and drive the other fifteen.`,
+        `Test-fit the rower cabinet the same way: R-LEFT flat, the shelf on the 66" line and the top flush with the top end, five pocket screws each, then R-RIGHT on top and ten more. It has no floor, so clamp a scrap 20 1/4" long between the bottom ends of the sides to hold them parallel until the back is on.`,
+        `Backs: lay each back (15" x 84" and 21 3/4" x 84") on its cabinet, flush all round. Pre-drill with the 1/8" bit and drive a 1 1/4" screw every 8", 3/8" in from the edge, into the back edges of both sides, plus two into each top, shelf and floor on the tower cabinet and three into each on the rower cabinet.`,
+        `Stand both cabinets up with a helper. The tower cabinet is narrow and tall: do not leave it standing on its own.`,
+        `Slides: pull the two halves of each slide apart. Screw the cabinet halves to the inside of T-LEFT and T-RIGHT, level, centred 2 3/4" above the ground (2" above the tower bay floor), front ends 1/4" back from the front edge. Screw the tray halves along the outside of the tray's side lips, centred 1 3/4" up from the tray's underside, front ends flush with the front of the side lips.`,
         `Slide the tray in until both slides click. It should hang 1/4" clear of the bay floor, run without rubbing and pull out 44".`,
         `Stand the collapsed tower on the tray and run it in and out. It should clear the shelf above by about 2" and the tray's front should sit just behind the front edges of the sides, so the door closes.`,
-        `Push eight shelf pins into the rower bay and try both adjustable shelves (20 1/8" x 24").`,
-        `Clip on both doors and adjust the hinges until the gaps are an even 1/8" all round and between the doors, which meet on the divider.`,
-        `Mark the pull positions: 40" up from the bottom of each door, 2" in from the meeting edge. Drill the pull holes.`,
-        `Number the joints in pencil on hidden faces. Unclip the doors, slide the tray out and release it from the slides, and take the cabinet apart. Leave the hinge plates and the slide halves screwed on. The tray stays in one piece.`,
+        `Build the anchor post: glue and screw three 84" 2x4s face to face into a post 4 1/2" wide x 3 1/2" deep, with a 3" screw every 12" from both sides. Glue and clamp the two anchor post faces (4 1/2" x 84" birch), one on top of the other, onto its 4 1/2" front. Build the rear spacer the same way from the other three 84" 2x4s, without a face.`,
+        `Sandwich them: clamp the post between the two cabinets, the front of its 2x4s flush with the front edges of the sides, and the rear spacer between them at the back, flush with the backs. From inside the tower cabinet, pre-drill and drive twelve 3" screws through T-RIGHT into the post, staggered, about every 7" and all above the slide, and six into the spacer. Do the same from inside the rower cabinet through R-LEFT.`,
+        `Push eight shelf pins into the rower cabinet and try both adjustable shelves (20 1/8" x 24").`,
+        `Clip on both doors and adjust the hinges until the gaps are an even 1/8" all round. Each door covers its own cabinet; the post's birch face stands 3/4" proud of the bare doors and will be level with their slat panels.`,
+        `Swing test: clamp a scrap of 3/4" plywood to the outside of T-LEFT, standing 1 1/2" proud of the front edge, as a stand-in for the booth stile. Open the tower door: it must reach 90° without its hinge edge touching the scrap, and the tray must slide out past it. If it binds, plane 1/8" off the hinge edge of the door.`,
+        `Mark the pull positions: 40" up from the bottom of each door, 2" in from the edge next to the post. Drill the pull holes.`,
+        `Number the joints in pencil on hidden faces. Unclip the doors, release the tray, unscrew the post and spacer and take both cabinets apart. Leave the hinge plates and the slide halves screwed on. The tray, the post and the spacer each stay in one piece.`,
       ],
-      check: ['The box measures 36" wide at top and bottom, front and back.', 'Diagonals of the back match within 1/8".', 'The tower bay is 13 1/2" wide at the front and the back, so the slides do not bind.', 'The tray runs freely with the tower on it.', 'Doors close flat and do not rub each other or the floor.'],
-      hardware: '30 pocket screws 1 1/4", about 53 wood screws #8 x 1 1/4", 17 wood screws #8 x 1 5/8", 10 full-overlay hinges with plates, 1 pair of 44" slides with their screws, 8 shelf pins, wood glue',
-      tip: 'If your rower is wider than 20" when folded, tell me before cutting: the bays can be re-split, or the tower tray can go without side slides to free up 1 1/2".' },
+      check: ['The tower cabinet measures 15" wide and the rower cabinet 21 3/4" wide, top and bottom, front and back.', 'Diagonals of each back match within 1/8".', 'The tower bay is 13 1/2" wide at the front and the back, so the slides do not bind.', 'The tray runs freely with the tower on it.', 'With the post clamped in, the three pieces measure 41 1/4" across the front.', 'Doors close flat and do not rub the post or the floor.'],
+      hardware: '50 pocket screws 1 1/4", about 64 wood screws #8 x 1 1/4", 12 wood screws #8 x 1 5/8", 10 full-overlay hinges with plates, 1 pair of 44" slides with their screws, 8 shelf pins, about 64 construction screws #9 x 3" (28 to build the post and spacer, 36 to fix them), wood glue',
+      tip: 'If your rower is wider than 20" when folded, tell me before cutting: there are 1 7/8" of floor width left to widen its cabinet.' },
 
-    { phase: HOME, title: 'Machine and test-fit the litter + shelf unit', tools: ['Pocket-hole jig', 'Drill/driver', '35 mm Forstner bit', 'Jigsaw', 'Router with round-over bit', 'Square', 'Clamps', 'Pencil'],
-      text: 'This unit is 23 7/8" wide (as seen from the front of the system), 48" deep and 84" tall, and opens toward the right end. Its two 84" "end panels" are the front (birch, faces the room) and the back (plain plywood, against the wall). The "spine" is the 48" x 84" panel that closes the side against the gear cabinet and covers the edges of everything else.',
+    { phase: HOME, title: 'Machine and test-fit the litter + shelf unit', tools: ['Pocket-hole jig', 'Drill/driver', '1/8" drill bit', '35 mm Forstner bit', 'Jigsaw', 'Router with round-over bit', 'Square', 'Level', 'Clamps', 'Wood glue', 'Pencil'],
+      text: 'This unit is 23 7/8" wide (as seen from the front of the system), 48" deep and only 52" tall, so it stays below the wall thermostat, and it opens toward the right end. Its two 52" "end panels" are the front (birch, faces the room) and the back (plain plywood, against the wall). The "spine" is the 48" x 52" panel that closes the side that faces the gear cabinet. Inside there is one tall litter bay behind two doors, with the litter box on a pull-out tray; above the doors is one open shelf, and the top is a usable surface.',
       do: [
-        `Pocket holes, all on faces that will not be seen: five along each 23 3/8" end of the TOP (upper face); five along each 23 3/8" end of the LITTER BAY FLOOR (underside) and LITTER BAY CEILING (underside); four along the top end and four along the bottom end of the DIVIDER (on one face); three along each 23 3/8" end of all six SHELVES (undersides).`,
-        `Stagger the shelf pocket holes: on the three shelves for the rear bay put them 2", 11 3/4" and 21 1/2" from the front edge; on the three for the front bay put them 3", 12 3/4" and 20 1/2". Shelves meet back to back on the divider and the screws must not hit each other.`,
-        `On the inside face of both end panels, mark from the bottom: a line at 3/4" (top of the bay floor), 26" (underside of the bay ceiling) and the shelf tops at 41", 55 1/4" and 69 1/2". Mark the same three shelf lines on both faces of the divider, measured from its bottom end at 14 1/4", 28 1/2" and 42 3/4".`,
-        `Cat entry: in the REAR litter door (the one that will hang nearest the wall, hinged on the edge nearest the wall), mark an opening 8" wide by 9" tall, 2" up from the bottom edge and starting 7 1/8" in from the hinge edge. Drill a 1/2" hole inside each corner, cut between them with the jigsaw, round over both faces with the router and sand smooth.`,
-        `Hinge cups: on the back face of each litter door, bore two 35 mm cups, 1/2" deep, centred 7/8" in from the hinge edge, 3" from the top and 3" from the bottom. Each door is hinged on its outer edge (rear door on the wall side, front door on the room side).`,
-        `Test-fit: lay the back end panel flat, inside face up. Stand the bay floor on it at the bottom, the bay ceiling with its underside on the 26" line and the top flush with the top end, each flush with both long edges of the panel, and drive the pocket screws.`,
-        `Stand the divider on the bay ceiling, centred (22 7/8" from each end panel), and screw it to the bay ceiling and the top.`,
-        `Fit the three rear-bay shelves on their lines: pocket screws into the back end panel and into the divider.`,
-        `Lay the front end panel on top, line everything up to its marks and drive the pocket screws for the top, bay floor and bay ceiling. Fit the three front-bay shelves.`,
-        `Stand the unit up with a helper and hold the spine against its closed side, flush all round. Pre-drill with a 1/8" bit and drive a 1 1/4" screw every 8", 3/8" in from the edge, into both end panels and the top, then along the edges of the bay floor, bay ceiling and divider, and two into each shelf.`,
-        `Mount the inset hinge plates inside the end panels, hang both litter doors in the opening below the bay ceiling and adjust for 1/8" gaps.`,
-        `Mark pull positions on the litter doors (centred in height, 2" in from the meeting edge) and drill. Number the joints, then take the whole unit apart. Leave the hinge plates on.`,
+        `Pocket holes, all on faces that will not be seen: five along each 23 3/8" end of the TOP (underside), the LITTER BAY FLOOR (underside) and the LITTER BAY CEILING (upper face, which is the floor of the open shelf: plug these holes or accept them under whatever sits there); four along the top end and four along the bottom end of the DIVIDER (11 7/8" tall, on one face).`,
+        `On the inside face of both end panels, mark from the bottom: a line at 3/4" (top of the bay floor), 38 5/8" (underside of the bay ceiling) and 51 1/4" (underside of the top).`,
+        `Cat entry: in the REAR litter door (the one that hangs nearest the wall, hinged on the edge nearest the wall), mark an opening 8" wide by 9" tall, 2" up from the bottom edge and starting 7 1/8" in from the hinge edge. Drill a 1/2" hole inside each corner, cut between them with the jigsaw, round over both faces with the router and sand smooth.`,
+        `Hinge cups: on the back face of each litter door (23 1/16" x 37 5/8"), bore three 35 mm cups, 1/2" deep, centred 7/8" in from the hinge edge, at 6", 18 13/16" and 31 5/8" up from the bottom. The lowest is at 6" so its plate clears the tray slide. Each door is hinged on its outer edge (rear door on the wall side, front door on the room side).`,
+        `Build the litter tray: glue and screw the two side lips (20" x 3") to the 20" edges of the tray floor (20" x 24 1/2"), bottoms flush, with four pre-drilled 1 5/8" screws each. Stand the two end lips (24 1/2" x 2 1/4") on top of the floor between the side lips, flush with its ends, and fix each with glue, three 1 5/8" screws up through the floor and one through each side lip. The tray is 26" wide, 20" front to back and 18 1/2" x 24 1/2" inside.`,
+        `Test-fit the carcass: lay the back end panel flat, inside face up. Stand the bay floor on it at the bottom, the bay ceiling with its underside on the 38 5/8" line and the top with its underside on the 51 1/4" line, each flush with both long edges of the panel. Drive the pocket screws.`,
+        `Stand the divider between the bay ceiling and the top, centred (22 7/8" from each end panel), and drive its eight pocket screws.`,
+        `Lay the front end panel on top, line everything up to its marks and drive the pocket screws for the top, bay floor and bay ceiling.`,
+        `Stand the unit up with a helper and hold the spine against its closed side, flush all round. Pre-drill with the 1/8" bit and drive a 1 1/4" screw every 8", 3/8" in from the edge, into both end panels and the top, then along the edges of the bay floor, bay ceiling and divider.`,
+        `Tray rail: stand the rail (22" x 3 1/2") on edge on the bay floor, running from the spine toward the doors, with its face 27" from the inside of the FRONT end panel (check 27" at both ends). Fix it with four 1 5/8" screws up through the bay floor and two 1 1/4" screws through the spine into its end.`,
+        `Slides: pull each 20" slide apart. Screw one cabinet half to the inside of the front end panel and the other to the rail, facing each other, level, centred 2 1/2" above the bay floor's upper face, front ends 3/8" behind the front edges of the end panels. Screw the tray halves along the outside of the tray's side lips, centred 1 1/2" up from the tray's underside, front ends flush with the front of the tray.`,
+        `Slide the tray in until both slides click. It should hang 1/4" above the bay floor, run freely and pull out 20". Put the litter box on it and run it in and out.`,
+        `Mount the inset hinge plates inside the end panels, hang both litter doors in the opening below the bay ceiling and adjust for 1/8" gaps all round. Open both doors and check the tray slides out between them.`,
+        `Hidden drawer, runners: screw the two runners (21" x 1 1/2" x 3/4", lying flat) inside the front half of the open shelf, one against the front end panel and one against the divider, top faces 3 3/4" below the underside of the top, front ends 3/4" back from the open edge. Three 1 1/4" screws each.`,
+        `Hidden drawer, box: glue and screw the two sides (21" x 2 1/4") and the two ends (21 1/2" x 2 1/4") on top of the bottom (21" x 22 1/2"), ends between the sides, with pre-drilled 1 1/4" screws up through the bottom, three per piece. Glue the face (22 3/4" x 3 3/4" birch) to the front end, overhanging 1/8" each side and 9/16" below the bottom, and fix it from inside the box with four black 1" screws. It has no pull: that is the point.`,
+        `Fixed twin: pocket-screw the shelf apron (22 7/8" x 3 3/4") under the top across the REAR half of the open shelf, flush with the open edge, two pocket screws at each end. Both halves now look like the same fixed rail.`,
+        `Lock and spring: screw the magnetic lock's latch inside the drawer on its back end, and its catch to the underside of the top, following the lock's template, so the latch hooks when the drawer is shut. Screw the push-out spring latch to the spine behind the drawer so it is compressed about 1/2" when the drawer is shut. Mark, in a way only you will recognise, the spot on TOP of the unit directly above the latch.`,
+        `Test it: hold the magnetic key on that spot and the drawer should pop out about 1/2". Push it shut and it should lock with an even 1/16" gap round the face.`,
+        `Mark pull positions on the litter doors (18" up from the bottom, 2" in from the meeting edge) and drill. Number the joints, release the tray, then take the whole unit apart. Leave the hinge plates, the rail, the slide halves, the drawer runners, the lock catch and the spring latch on. The tray and the hidden drawer each stay in one piece.`,
       ],
-      check: ['The unit stands without rocking and both end panels are plumb.', 'All six shelves are level and the same height in both bays.', 'Litter doors close flush with the front edges and do not rub.'],
-      hardware: 'about 74 pocket screws 1 1/4", about 60 wood screws #8 x 1 1/4", 4 inset hinges with plates' },
+      check: ['The unit stands without rocking, both end panels are plumb and it is 52" tall.', 'The tray runs freely with the litter box on it and the doors close in front of it.', 'Litter doors close flush with the front edges and do not rub.'],
+      hardware: 'about 38 pocket screws 1 1/4", about 40 wood screws #8 x 1 1/4", 18 wood screws #8 x 1 5/8", 6 inset hinges with plates, 1 pair of 20" slides with their screws, wood glue; for the hidden drawer: 4 more pocket screws, 18 more wood screws #8 x 1 1/4", 4 black screws #8 x 1", the magnetic lock and key, the push-out latch',
+      tip: 'Both doors have to be open to pull the tray out: the 24" box is wider than one door.' },
 
     { phase: HOME, title: 'Build Panel G, the booth door', tools: ['Wood glue and a roller', 'Clamps and weights', 'Jigsaw', 'Router with rabbet bit', 'Chisel', 'Drill/driver', 'Hole saw 2 1/8" and spade bit 1" (door latch kit)'],
       text: 'The door is two 26 3/4" x 76" layers glued into one 1 1/2" slab: birch outside, plain plywood inside. Mass is what blocks sound.',
@@ -263,12 +344,12 @@ globalThis.PROJECT = {
     { phase: HOME, title: 'Edge-band, sand and finish', tools: ['Household iron', 'Edge-banding trimmer or sharp chisel', 'Sander with 120 and 220 discs', 'Vacuum and damp cloth', 'Applicator pad or foam brushes'],
       text: 'Finish every part flat on sawhorses now. It is far easier than finishing an assembled unit, and the finish gets two days to harden while you build the booth panels.',
       do: [
-        `Iron birch edge banding onto every edge that will show: all four edges of the two gear cabinet doors (tower door and rower door), the two litter doors and the booth door; the right-hand (open-side) edges of the shelf-unit front end panel, the divider, the six shelves and the litter bay ceiling; the front edge of the gear cabinet shelf; the front edges of the two gear cabinet sides, its divider and the two adjustable shelves; the front edge of the shelf-unit spine (trim the 3/4" banding down to 1/2"); the two long edges of each booth face stile and the lower edge of the booth face header; the front edge of the booth desk.`,
+        `Iron birch edge banding onto every edge that will show: all four edges of the two gear cabinet doors (tower door and rower door), the two litter doors and the booth door; the top edges of both shelf-unit end panels and the right-hand edge of its top (they show now the unit is only 52" tall); the right-hand (open-side) edges of the shelf-unit front end panel, the divider and the litter bay ceiling; the front edge of the gear cabinet shelf; both long edges of the booth anchor strip and the two anchor post faces; the front edges of the four gear cabinet sides and the two adjustable shelves; the front edge of the shelf-unit spine (trim the 3/4" banding down to 1/2"); the two long edges of each booth face stile and the lower edge of the booth face header; the front edge of the booth desk.`,
         `Run the iron (cotton setting, no steam) slowly along the banding, then press it down with a wood block while it cools. Trim the overhang flush and ease the corners with 220 grit.`,
         `Sand every face that will be seen with 120 then 220 grit, with the grain. Vacuum, then wipe with a barely damp cloth.`,
         `Brush or pad on the water-based clear satin polyurethane. Three coats on outside faces, door faces, shelves and the desk; two coats on inside faces of the cabinets. Sand lightly with 220 between coats once dry (about 2 hours).`,
-        `Also finish the inside faces of the plain plywood parts that you will see with the doors open: both gear cabinet sides, both faces of its divider, the tower bay floor, the tower tray and the underside of the gear cabinet top.`,
-        `Leave the BACK faces of the two booth face stiles and the header bare: they get glued to the frame.`,
+        `Finish the top of the shelf unit with three coats on its upper face: it is a surface you will use. Give the litter tray and its rail three coats all over so they wipe clean. Also finish the inside faces of the plain plywood parts that you will see with the doors open: all four gear cabinet sides, the tower bay floor, the tower tray and the underside of the gear cabinet top.`,
+        `Leave the BACK faces of the two booth face stiles and the header bare: they get glued to the frame. Also leave bare the faces that glue together on the booth anchor strip and the two anchor post faces.`,
         `Seal the cut edges of the cat entry and the window opening with two coats.`,
         `When the door is dry, peel the film and bed one acrylic pane in a thin bead of clear silicone in each rabbet. Refit the lever set. Screw the sweep to the bottom of the INSIDE face so its seal hangs 1/8" below the door.`,
         `Screw the four pulls to the cabinet and litter doors.`,
@@ -296,13 +377,13 @@ globalThis.PROJECT = {
       do: [
         `Panel A, back wall (36" wide): lay two 36" plates on edge, 74 3/4" apart. Fit five studs between them with their left edges at 1", 4 1/2", 17 1/4", 30" and 33 1/2" from the left end. Studs stand with the 1 1/2" edge up, flush with both faces of the plates. Screw through the plates into each stud end.`,
         `Panels B and C, side walls (39 3/4" wide, two the same): two 39 3/4" plates with three studs each: one flush with each end and one centred (its edge 19 1/8" from the end).`,
-        `Panel D, front frame (36" wide): one 36" top plate. At the bottom, a 4 1/2" plate at each end. Each short plate carries two studs: one flush with its outer end and one flush with its inner end. That leaves a door opening exactly 27" wide with no plate across the floor.`,
+        `Panel D, front frame (36" wide): one 36" top plate. At the bottom, a 4 1/2" plate at each end. Each short plate carries two studs: one flush with its outer end and one flush with its inner end. That leaves a door opening exactly 27" wide with no plate across the floor. On the RIGHT-hand plate (the gym cabinet side) fit a third stud tight between the other two, so the band anchor rail has solid wood behind its centre.`,
         `Screw a scrap board across the bottom of D's door opening, on the back face, so the opening stays 27" until D is installed.`,
         `Check each frame: both diagonals within 1/8", and exactly 77 3/4" tall.`,
         `Write the panel letter on each frame's top plate.`,
       ],
       check: ['A and D are 36" wide; B and C are 39 3/4" wide; all four are 77 3/4" tall.', 'D\'s door opening is 27" at top, middle and bottom.'],
-      hardware: 'about 60 construction screws #9 x 3"',
+      hardware: 'about 64 construction screws #9 x 3"',
       tip: 'The picture shows the frames standing where they end up. Build them lying flat.' },
 
     { phase: HOME, view: 'back', title: 'Skin the outside of A, B and C; fit the birch face to D', tools: ['Drill/driver', 'Caulk gun', 'Clamps, at least 8', 'Chalk line or straightedge'],
@@ -313,6 +394,7 @@ globalThis.PROJECT = {
         `Repeat for B and C with the 39 3/4" x 77 3/4" skins. B and C are identical at this point; either can be the left or right wall until the cable hole is drilled in C.`,
         `Frame D gets its birch face glued on, so no fixings show. Lay D flat, front face up. Dry-fit first: each finished stile (4 1/2" x 77 3/4") covers one pair of studs, flush with the outer edge of the frame, the bottom, and the edge of the door opening. The header (27" x 1 1/2") lies on the top plate between the stiles.`,
         `Spread wood glue on the front faces of the studs and the top plate. Lay the stiles and header in place, bare faces down. Clamp every 8" with a scrap of wood under each clamp jaw to protect the finish. Wipe off squeezed-out glue with a damp cloth straight away.`,
+        `Glue and clamp the booth anchor strip (4 1/2" x 77 3/4") on top of the RIGHT-hand stile, edges flush. This doubled birch face over three studs is what one band anchor rail bolts to, and it takes the place of a slat panel on this stile.`,
         `Leave D clamped for an hour and flat overnight before moving it.`,
         `Write each panel's letter and an "UP" arrow on the OSB.`,
       ],
@@ -344,24 +426,29 @@ globalThis.PROJECT = {
       hardware: '2 bags mineral wool' },
 
     { phase: HOME, title: 'Fit the slat panels to every outward face', tools: ['Table saw with a fine-tooth blade', 'Miter saw or circular saw with a square', 'Jigsaw', 'Utility knife', 'Drill/driver', 'Tape measure', 'Square'],
-      text: 'Five "Regular" boxes of Slatpanel cover the booth front, the gym cabinet doors, the shelf-unit front and the litter doors. Each box holds two halves, 47 1/4" long x 25.2" wide x 0.78" thick, so you have ten halves. Every tall face is one lower piece plus one upper piece, and the joint between them is set at the same height on every face: 47 1/4" above the room floor, so it reads as one line across the whole front. Each piece is screwed through the felt into the plywood behind it, so it comes off again.',
+      text: 'Oak slat panels cover the booth front, the gym cabinet doors, the shelf-unit front and the litter doors. This cutting plan is written for pieces 47 1/4" long x 25.2" wide x 0.78" thick (five 8 ft panels cut in half, or ten 4 ft panels), called "halves" below; it uses eleven of twelve (six 8 ft panels). Measure the panels you actually buy first: if their width, thickness or length is different, tell me and I will redo these cuts. Every tall face is one lower piece plus one upper piece, and the joint between them is set at the same height on every face: 47 1/4" above the room floor, so it reads as one line across the whole front. Each piece is screwed through the felt into the plywood behind it, so it comes off again.',
       do: [
-        `Rip four halves to width for the LOWER pieces, slats up, on the table saw: half 1 to 23 7/8" (shelf-unit front); half 2 to 20 7/16" (rower door); half 3 to 13 11/16" (tower door), then from what is left a 4 1/2" strip and a 3 1/2" strip (booth stiles); half 4 to 24" (booth door).`,
-        `Rip four more halves exactly the same way for the UPPER pieces. Keep each upper piece with its lower piece and mark both so the slats line up across the joint.`,
-        `Cut the lower pieces to length, trimming the BOTTOM end: shelf-unit front stays at the full 47 1/4"; both gym doors 46 3/4"; both booth stiles 45"; booth door 44 7/8".`,
-        `Cut the upper pieces to length, trimming the TOP end: shelf-unit front 36 3/4"; both gym doors 36 5/8"; both booth stiles 32 3/4"; booth door 31 1/8".`,
-        `From the last two halves cut the two litter door pieces: 22 13/16" wide x 25" long.`,
+        `Rip four halves to width for the LOWER pieces, slats up, on the table saw: half 1 to 23 7/8" (shelf-unit front); half 2 to 20 3/4" (rower door); half 3 to 13 13/16" (tower door), then from what is left a 3 1/2" strip (left booth stile); half 4 to 24" (booth door).`,
+        `Rip three more halves the same way as halves 2, 3 and 4 for the UPPER pieces. Keep each upper piece with its lower piece and mark both so the slats line up across the joint.`,
+        `Cut the lower pieces to length, trimming the BOTTOM end: shelf-unit front stays at the full 47 1/4"; both gym doors 46 3/4"; the booth stile strip 45"; booth door 44 7/8".`,
+        `Cut the upper pieces to length, trimming the TOP end: both gym doors 36 5/8"; the booth stile strip 32 3/4"; booth door 31 1/8".`,
+        `Half 8: rip to 23 7/8", then cut a 4 3/4" length (the upper piece of the shelf-unit front, which is only 52" tall) and a 32" length ripped down to 23 1/2" (rower cabinet side).`,
+        `Half 9: rip to 23 1/2" and cut a 32" length (the second rower cabinet side piece).`,
+        `From halves 10 and 11 cut the two litter door pieces: 22 13/16" wide x 37 5/8" long. One half is left over: use it for the next step.`,
+        `Above the booth door: from the leftover half, cut across the slats to get two strips 4" long and one strip 1 1/2" long, each the full 25.2" wide. Rip one 4" strip to 10 13/16" wide and cut a 1 13/16" wide piece from the offcut of the 1 1/2" strip.`,
+        `Screw the 1 1/2" pieces (25.2" + 1 13/16" = 27") to the birch header of Panel D, between the stile panels. Screw the 4" pieces (25.2" + 10 13/16" = 36") along the front rim of ceiling Panel E, bottom edge flush with the bottom of the rim, so they cover the 2x4 and the edge of the OSB. Start both rows from the left so their slats line up with each other.`,
+        `Rower cabinet right side (R-RIGHT): the top 32" of its OUTSIDE face shows above the low shelf unit. Screw the two 23 1/2" pieces side by side onto it, flush with the top and back edges, stopping 1" short of the front edge.`,
         `Where a rip leaves a part-width slat on an edge, put that edge on the hinge side or against a neighbour, and the full slat on the edge people see.`,
         `Booth door: lay the lower and upper pieces on the birch face, 1" in from the hinge edge and 1 3/4" in from the latch edge, bottom flush with the bottom of the door, joint tight. In the upper piece cut a 12" x 16" opening centred on the window. In the lower piece cut a notch 3" wide by 4 1/2" tall in the latch-side edge, centred 36" up from the bottom of the door, so the lever mounts on the birch as before.`,
         `Screw the door pieces on with black 1" screws through the felt, between slats: a row of three screws every 12" up each piece, plus a row 1" each side of the joint. Stop the screws flush with the felt; do not crush it.`,
-        `Booth stiles (on Panel D): screw the 4 1/2" pieces to the right-hand stile, flush all round. Screw the 3 1/2" pieces to the left-hand (hinge-side) stile, flush with its outer edge, leaving 1" of bare birch beside the door opening for the hinges. One screw every 12", staggered.`,
-        `Gym cabinet doors: screw each pair of pieces to the front of its door, flush top and bottom, flush with the meeting edge and stopping 3/4" short of the hinge edge. Re-drill the pull holes through the panel from the back and refit the pulls with the longer screws (they now pass through 1 1/2").`,
+        `Booth stiles (on Panel D): the right-hand stile already has its solid birch anchor strip and gets no slats. Screw the 3 1/2" pieces to the left-hand (hinge-side) stile, flush with its outer edge, leaving 1" of bare birch beside the door opening for the hinges. One screw every 12", staggered.`,
+        `Gym cabinet doors: screw each pair of pieces to the front of its door, flush top and bottom and flush with the edge next to the post. They stop 1" short of the hinge edge on the tower door and 3/4" short on the rower door. Re-drill the pull holes through the panel from the back and refit the pulls with the longer screws (they now pass through 1 1/2").`,
         `Shelf-unit front end panel: the slat pieces are 23 7/8" wide, 1/2" wider than the end panel, to cover the edge of the spine. Screw them on flush with the open (right-hand) edge, overhanging 1/2" on the gear cabinet side.`,
         `Litter doors: screw a piece to each, flush with the top, bottom and meeting edge, 1/4" short of the hinge edge. On the rear door, cut the cat entry through the slat piece from the back with the jigsaw, following the hole in the door.`,
         `Vacuum the felt. Stack clad parts slat to slat with a blanket between.`,
       ],
-      check: ['Every slat runs vertically and lines up across the joint.', 'With the parts stood side by side, every joint is 47 1/4" above the floor (allow for the booth parts sitting 2 1/4" up on the platform).', 'No screw point has come through the back of a 3/4" door.', 'The booth lever and both window panes are still on bare birch.'],
-      hardware: '5 Regular boxes of Slatpanel (10 halves), about 150 black screws #8 x 1", 4 longer pull screws',
+      check: ['Every slat runs vertically and lines up across the joint.', 'With Panel E on, the slats run unbroken from the floor to the top of the booth on both sides of the door, and the band above the door clears the top of the door by 1/8".', 'With the parts stood side by side, every joint is 47 1/4" above the floor (allow for the booth parts sitting 2 1/4" up on the platform).', 'No screw point has come through the back of a 3/4" door.', 'The booth lever and both window panes are still on bare birch.'],
+      hardware: '12 slat panel halves (six 8 ft panels, one half spare), about 180 black screws #8 x 1", 4 longer pull screws',
       tip: 'The slats stop short of every hinge edge on purpose. A thick door swings its hinge-side corner toward its neighbour, and slats there would bind. The maker says a cut slat edge is the same colour all the way through, so cut edges need no touch-up.' },
 
     { phase: HOME, cutaway: true, title: 'Test-assemble the booth, pre-drill everything, then take it apart', tools: ['Drill/driver', '1/8" drill bit', 'Level', 'Step ladder', 'Clamps', 'A helper', 'Marker', 'Phone camera'],
@@ -386,7 +473,7 @@ globalThis.PROJECT = {
         `Wrap the door in a blanket. Stack finished birch parts face to face with a blanket between each pair.`,
         `Tape the desk cleats, door stops and other small parts into one labelled bundle per unit.`,
         `Load the big flat pieces first, flat or on their long edge against the vehicle wall: gear cabinet sides, wall panels, ceiling, floor. Strap them.`,
-        `Tick the load list: panels A, B, C, D, E, F, G; 4 inner skins; 3 door stops; 4 cleats; desk; 11 gear cabinet parts plus the tower tray; 15 shelf-unit parts; fan, duct, collars, clamps, grilles; light, power strip, cord; acoustic panels and mat; hardware bags; sealant, adhesive and caulk gun; shims and felt pads; level, drill/driver and bits, step ladder, utility knife, tape measure.`,
+        `Tick the load list: panels A, B, C, D, E, F, G; 4 inner skins; 3 door stops; 4 cleats; desk; 15 gear cabinet parts plus the tower tray, the anchor post and the rear spacer; both band anchor rails; 10 shelf-unit parts plus the litter tray and the hidden drawer; fan, duct, collars, clamps, grilles; light, power strip, cord; acoustic panels and mat; hardware bags; sealant, adhesive and caulk gun; shims and felt pads; level, drill/driver and bits, step ladder, utility knife, tape measure.`,
       ],
       check: ['Every bag is numbered.', 'Nothing finished is touching bare OSB or a strap.'],
       tip: 'Wall panels are roughly 70 to 90 lb each and the door about 100 lb: two people for every lift.' },
@@ -486,60 +573,65 @@ globalThis.PROJECT = {
       check: ['Desk sits level and steady at both heights.', 'The door still closes and latches with its panel on.'],
       hardware: '16 wood screws #8 x 1 5/8", 6 acoustic panels, 2 tubes construction adhesive, floor mat' },
 
-    { phase: APT, site: true, title: 'Assemble the gear cabinet', tools: ['Drill/driver', 'Clamps', 'Square', 'A helper'],
-      text: 'Build it standing, right next to the booth where it will live. Hinge plates face inward and toward the front; the side carrying a slide is the LEFT one.',
+    { phase: APT, site: true, title: 'Assemble the gear cabinets and the anchor post', tools: ['Drill/driver', 'Clamps', 'Square', 'Moving blanket', 'A helper'],
+      text: 'Build each cabinet lying on its side on a blanket, in the open floor in front of where it goes, then stand them up and sandwich the post between them. Everything follows your labels, pencil lines and test-build holes.',
       do: [
-        `Stand the two sides about 34 1/2" apart, the side with the slide and the 2" cable hole on the LEFT (against the booth), finished faces inward.`,
-        `With your helper holding the sides, set the top between them, pocket holes up, flush with the tops, fronts and back edges of the sides. Clamp and drive the ten 1 1/4" pocket screws.`,
-        `Lay the tower bay floor on the room floor against the left side, pocket holes up. Stand the divider against its other edge, slide facing left. Drive the ten pocket screws into the left side and the divider.`,
-        `Lift the shelf onto the divider, pocket holes up, underside on your 66" lines. Drive its ten pocket screws, then the five 1 5/8" screws down into the divider.`,
-        `Hold the back panel against the rear, finished face inward, cable hole at the top left as seen from the front, flush all round. Drive the 1 1/4" screws into their test-build holes in the sides, top, shelf, divider and tower bay floor.`,
-        `Stick a felt pad under each end of both sides, under the divider and under the tower bay floor.`,
+        `Tower cabinet: lay T-LEFT (the side with the hinge plates, a slide and the 2" cable hole) flat, inside face up. Stand the bay floor at the bottom end, the shelf on the 66" line and the top at the top end, flush front and back. Drive five 1 1/4" pocket screws into each.`,
+        `Lay T-RIGHT on top, slide facing in, and drive the other fifteen pocket screws.`,
+        `Lay the tower cabinet back on, finished face inward, cable hole toward the top, and drive the 1 1/4" screws into their test-build holes.`,
+        `Rower cabinet: lay R-LEFT flat, inside face up. Stand the shelf on the 66" line and the top at the top end, drive five pocket screws each, lay R-RIGHT (hinge plates) on top and drive ten more. Screw its back on the same way.`,
+        `Stick a felt pad under each end of all four sides, under the tower bay floor, and under the post and the spacer.`,
+        `With your helper, stand the tower cabinet up beside the booth, T-LEFT against the booth. Hold it: it is narrow and tall until it is joined.`,
+        `Stand the anchor post against the outside of T-RIGHT, birch face forward, the front of its 2x4s flush with the front edge of the side. From inside the tower cabinet, drive the twelve 3" screws into their test holes. Fix the rear spacer at the back the same way with six.`,
+        `Stand the rower cabinet against the other side of the post and spacer. From inside it, drive twelve 3" screws through R-LEFT into the post and six into the spacer.`,
         `Slide the tower tray onto its slides, finger hole at the front, until both sides click. Check it runs out and back.`,
         `Push the eight shelf pins in and drop in the two adjustable shelves. Move them once the rower is in: they only need to clear it.`,
       ],
-      check: ['The cabinet is square: the gap is even when you push it against the booth.', 'Hinge plates are at the front on both sides.', 'The tray pulls out 44" and closes fully.'],
-      hardware: '30 pocket screws 1 1/4", about 45 wood screws #8 x 1 1/4", 5 wood screws #8 x 1 5/8", 8 shelf pins, felt pads',
-      tip: 'The rower bay has no floor on purpose: the rower is heavy, so it rolls in on its own wheels instead of riding on a slide.' },
+      check: ['The three pieces measure 41 1/4" across the front and their front edges are in line.', 'Hinge plates are at the front of T-LEFT and R-RIGHT.', 'The tray pulls out 44" and closes fully.'],
+      hardware: '50 pocket screws 1 1/4", about 56 wood screws #8 x 1 1/4", 36 construction screws #9 x 3", 8 shelf pins, felt pads',
+      tip: 'The rower cabinet has no floor on purpose: the rower is heavy, so it rolls in on its own wheels instead of riding on a slide.' },
 
     { phase: APT, site: true, title: 'Assemble the litter + shelf unit', tools: ['Drill/driver', 'Clamps', 'Square', 'Moving blanket', 'A helper'],
       text: 'Build it lying on its back on a blanket, in the open floor in front of where it goes, then stand it up. Everything follows your pencil lines and test-build holes.',
       do: [
         `Lay the back end panel (plain plywood) flat on the blanket, lines up.`,
-        `Stand the litter bay floor (vinyl side toward the bay) at the bottom end, the litter bay ceiling with its underside on the 26" line and the top flush with the top end, each flush with both long edges of the panel. Drive five pocket screws into each.`,
-        `Stand the divider on the bay ceiling, centred between the two end-panel positions, and drive its four screws into the bay ceiling and four into the top.`,
-        `Fit the three rear-bay shelves on their lines, pocket holes on their undersides, three screws into the end panel and three into the divider.`,
-        `Lay the front end panel (birch) on top, good face up. Line up the top, bay floor and bay ceiling with its lines and drive their pocket screws. Fit the three front-bay shelves the same way.`,
+        `Stand the litter bay floor (vinyl side toward the bay, rail on it) at the bottom end, the litter bay ceiling with its underside on the 38 5/8" line and the top with its underside on the 51 1/4" line, each flush with both long edges of the panel. Drive five pocket screws into each.`,
+        `Stand the divider between the bay ceiling and the top, centred, and drive its eight pocket screws.`,
+        `Lay the front end panel (birch, slat side up) on top. Line up the top, bay floor and bay ceiling with its lines and drive their pocket screws.`,
         `With your helper, stand the unit upright with its open side facing right and its spine side facing the gear cabinet.`,
-        `Hold the spine against the closed side, finished face inward, flush all round, and drive the 1 1/4" screws into their test-build holes: every 8" into both end panels and the top, along the bay floor, bay ceiling and divider, and two into each shelf.`,
+        `Hold the spine against the closed side, finished face inward, flush all round, and drive the 1 1/4" screws into their test-build holes: every 8" into both end panels and the top, along the bay floor, bay ceiling and divider, and two into the end of the tray rail.`,
+        `Pocket-screw the shelf apron back under the top across the rear half of the open shelf.`,
+        `Slide the litter tray onto its slides until both sides click. Check it runs out and back.`,
+        `Push the hidden drawer in on its runners until it locks. Open it once with the magnetic key to prove it, and keep the key somewhere that is not on the unit.`,
       ],
-      check: ['Unit stands plumb and does not rock.', 'Shelves are level.'],
-      hardware: 'about 74 pocket screws 1 1/4", about 60 wood screws #8 x 1 1/4"' },
+      check: ['Unit stands plumb and does not rock.', 'The tray pulls out 20" and closes fully.'],
+      hardware: 'about 38 pocket screws 1 1/4", about 40 wood screws #8 x 1 1/4"' },
 
     { phase: APT, site: true, title: 'Line up the three units and join them', tools: ['Drill/driver', '1/4" drill bit', 'Level', 'Shims', 'Clamps'],
       do: [
-        `Slide the gear cabinet against the booth's right wall, its back the baseboard thickness plus 1/4" off the long wall: that is 1 1/4" closer to the wall than the booth. Slide the shelf unit against the gear cabinet, the same distance off the wall as the booth.`,
-        `Set the fronts: lay a straightedge across all three. The slat faces of the booth stiles, the gym cabinet doors and the shelf-unit front should sit in one plane. Nudge the gear cabinet or shelf unit forward or back until they do.`,
-        `Shim under the gear cabinet sides and the shelf unit until both are plumb and their tops are level with the booth.`,
-        `Booth to gear cabinet: from inside the cabinet, drive four 3" screws through its left side into the booth's wall studs, which are centred 25 1/8" and 44 1/4" from the back of the cabinet. Two screws in each stud, about 20" and 60" up.`,
-        `Gear cabinet to shelf unit: clamp the cabinet's right side to the shelf unit's spine. Drill eight 1/4" holes through both, in two columns 6" from the front and 6" from the back, at 12", 32", 52" and 72" up. Fit the connector bolts with their cap nuts and tighten.`,
+        `Slide the joined gear cabinets against the booth's right wall, its back the baseboard thickness plus 1/4" off the long wall: that is 1 1/4" closer to the wall than the booth. Slide the shelf unit against the rower cabinet, the same distance off the wall as the booth.`,
+        `Set the fronts: lay a straightedge across all three. The slat faces of the booth stiles, the gym cabinet doors and the shelf-unit front should sit in one plane. Nudge the gear cabinets or shelf unit forward or back until they do.`,
+        `Shim under the gear cabinet sides and the shelf unit until both are plumb. The gear cabinet's top is level with the booth; the shelf unit is 52" tall and stops below the thermostat.`,
+        `Booth to tower cabinet: from inside the tower cabinet, drive four 3" screws through T-LEFT into the booth's wall studs, which are centred 25 1/8" and 44 1/4" from the back of the cabinet. Two screws in each stud, about 20" and 60" up.`,
+        `Rower cabinet to shelf unit: clamp R-RIGHT to the shelf unit's spine. Drill six 1/4" holes through both, in two columns 6" from the front and 6" from the back of the spine, at 12", 32" and 46" up. Fit the connector bolts with their cap nuts and tighten.`,
         `Check the cable holes line up between booth and cabinet.`,
       ],
       check: ['All three slat fronts are in one plane.', 'Nothing is fastened to the room walls.'],
-      hardware: '4 construction screws #9 x 3", 8 connector bolts with cap nuts, shims' },
+      hardware: '4 construction screws #9 x 3", 6 connector bolts with cap nuts, shims' },
 
     { phase: APT, site: true, title: 'Hang the cabinet doors', tools: ['Screwdriver'],
       do: [
         `Clip the two gear cabinet doors onto their hinge plates: the narrow tower door on the left, the rower door on the right.`,
         `Screw the hook rail to the inside of the rower door, about 60" up, for bands, straps and handles.`,
-        `Pull the tray out, stand the collapsed tower on it and slide it home. Roll the rower into the right-hand bay.`,
+        `Band anchor rails: hold one rail centred on the solid birch strip of the booth's right-hand stile and the other centred on the anchor post, both plumb and at the same height off the floor. Centred like this they are 19 1/2" apart, either side of the tower door. Mark every mounting hole. Pre-drill 3/16" pilot holes 4" deep and drive a 5/16" x 4 1/2" lag screw with a washer through every hole. Each lag passes through 1 1/2" of birch into solid 2x4.`,
+        `Pull the tray out, stand the collapsed tower on it and slide it home. Roll the rower into its cabinet. Keep the tower door shut whenever bands are hooked to the rails.`,
         `Clip the two litter doors on: the one with the cat entry hangs nearest the wall.`,
         `Adjust the hinge screws until every gap is an even 1/8" and the doors close flat. One screw moves the door side to side, one in and out, one up and down.`,
-        `Put the litter box in sideways (its 24" side running front to back of the room) in the front half of the bay, leaving the rear half as a landing for the cats.`,
+        `Open both litter doors, pull the tray out and set the litter box on it sideways (its 24" side running front to back of the room). Slide it home. The rear part of the bay stays clear as a landing for the cats.`,
       ],
-      check: ['All four doors open fully and stay closed.', 'No door\'s slat panel rubs its neighbour as it opens. If one does, unscrew that panel and trim 1/4" off its hinge-side edge.', 'A cat-sized hand passes through the entry without catching.'],
-      hardware: 'hook rail and its screws; magnetic catches if needed',
-      tip: 'If a tall gear door does not close flat, add a magnetic catch at the top and bottom. To hang things on the slat fronts, drive a screw through the felt between two slats: there is plywood behind every panel. Keep loads on the doors light.' },
+      check: ['Pull hard on each band rail at chest height with a helper watching the top of the unit: nothing moves, creaks or rocks.', 'All four doors open fully and stay closed.', 'No door\'s slat panel rubs its neighbour as it opens. If one does, unscrew that panel and trim 1/4" off its hinge-side edge.', 'A cat-sized hand passes through the entry without catching.'],
+      hardware: 'hook rail and its screws; 2 band anchor rails and their lag screws; magnetic catches if needed',
+      tip: 'If a tall gear door does not close flat, add a magnetic catch at the top and bottom. To hang things on the slat fronts, drive a screw through the felt between two slats: there is plywood behind every panel. Keep loads on the doors light. The band rails are for band work only: the unit is not fastened to the building, so do not hang or lean your full body weight from the top of a rail.' },
 
     { phase: APT, site: true, title: 'Final checks', tools: ['Level'],
       do: [
@@ -574,24 +666,28 @@ globalThis.PROJECT = {
     { group: 'Booth: air, light and power', name: 'Extension cord, 15 ft, 14 gauge', qty: 1, each: 18, search: '15 ft 14 gauge extension cord', note: 'TBD: length depends on the outlet' },
     { group: 'Booth: air, light and power', name: 'Duct seal putty, 1 lb', qty: 1, each: 5, search: 'duct seal compound 1 lb', note: 'seals the cable port' },
     { group: 'Cabinet hardware', name: 'Full-overlay soft-close cabinet hinges, 10-pack', qty: 1, each: 25, search: 'full overlay soft close cabinet hinge 10 pack', note: 'uses all 10: five per gym door' },
-    { group: 'Cabinet hardware', name: 'Inset soft-close cabinet hinges, 2-pack', qty: 2, each: 8, search: 'inset soft close cabinet hinge 2 pack', note: 'litter bay doors' },
+    { group: 'Cabinet hardware', name: 'Inset soft-close cabinet hinges, 2-pack', qty: 3, each: 8, search: 'inset soft close cabinet hinge 2 pack', note: 'three per litter door' },
+    { group: 'Cabinet hardware', name: 'Magnetic cabinet lock with magnetic key (child-safety type)', qty: 1, each: 10, search: 'magnetic cabinet lock with key', note: 'hidden drawer; works through the 3/4" top' },
+    { group: 'Cabinet hardware', name: 'Push-to-open spring latch, non-magnetic', qty: 1, each: 6, search: 'push to open cabinet latch spring', note: 'pops the hidden drawer out' },
+    { group: 'Cabinet hardware', name: 'Full-extension ball-bearing drawer slides, 20", 100 lb, pair', qty: 1, each: 18, search: '20 in full extension ball bearing drawer slides', note: 'litter tray' },
     { group: 'Cabinet hardware', name: 'Heavy-duty full-extension drawer slides, 44", 250 lb, pair', qty: 1, each: 110, search: 'heavy duty full extension drawer slides 44 in 250 lb', note: 'tower tray; must be the 3/4" thick side-mount kind' },
     { group: 'Cabinet hardware', name: 'Shelf pins, 1/4", 20-pack', qty: 1, each: 4, search: '1/4 in shelf pins 20 pack', note: 'needs 8' },
     { group: 'Cabinet hardware', name: 'Hook rail, 24"', qty: 1, each: 14, search: 'wall mounted hook rail 24 in', note: 'inside the rower door' },
     { group: 'Cabinet hardware', name: 'Cabinet pull, 5"', qty: 4, each: 4, search: 'cabinet pull 5 in' },
-    { group: 'Cabinet hardware', name: 'Connector bolts with cap nuts, 1/4"-20, 4-pack', qty: 2, each: 5, search: '1/4-20 joint connector bolt cap nut' },
+    { group: 'Cabinet hardware', name: 'Lag screws, 5/16" x 4 1/2", with washers', qty: 12, each: 1, search: '5/16 in x 4-1/2 in lag screw', note: 'TBD: one per mounting hole in the two band anchor rails; the rails themselves you already own' },
+    { group: 'Cabinet hardware', name: 'Connector bolts with cap nuts, 1/4"-20, 4-pack', qty: 2, each: 5, search: '1/4-20 joint connector bolt cap nut', note: 'uses 6' },
     { group: 'Cabinet hardware', name: 'Magnetic cabinet catch, 2-pack', qty: 1, each: 4, search: 'magnetic cabinet catch 2 pack', note: 'only if the tall doors bow' },
     { group: 'Cabinet hardware', name: 'Felt furniture pads, heavy duty', qty: 1, each: 6, search: 'heavy duty felt furniture pads' },
     { group: 'Cabinet hardware', name: 'Peel-and-stick vinyl floor tile, 12" x 12"', qty: 8, each: 1.5, search: 'peel and stick vinyl floor tile 12 in x 12 in', note: 'lines the litter bay floor' },
     { group: 'Cabinet hardware', name: 'Composite shims, 12-pack', qty: 1, each: 5, search: 'composite shims 12 pack' },
-    { group: 'Screws and glue', name: '#9 x 3" construction screws, 1 lb', qty: 3, each: 11, search: '#9 x 3 in construction screws 1 lb', note: 'framing and joining the panels, about 130' },
+    { group: 'Screws and glue', name: '#9 x 3" construction screws, 1 lb', qty: 4, each: 11, search: '#9 x 3 in construction screws 1 lb', note: 'framing, joining the panels, the anchor post and its spacer, about 200' },
     { group: 'Screws and glue', name: '#8 x 1 5/8" wood screws, 5 lb', qty: 1, each: 30, search: '#8 x 1-5/8 in wood screws 5 lb', note: 'floor deck, booth skins, desk cleats and tower tray, about 380' },
-    { group: 'Screws and glue', name: '#8 x 1 1/4" wood screws, 1 lb', qty: 1, each: 9, search: '#8 x 1-1/4 in wood screws 1 lb', note: 'cabinet back, shelf-unit spine, door stops and tray, about 135' },
-    { group: 'Screws and glue', name: '1 1/4" coarse pocket-hole screws, 100-pack', qty: 2, each: 7, search: 'Kreg 1-1/4 in coarse pocket hole screws 100', note: 'needs about 105' },
+    { group: 'Screws and glue', name: '#8 x 1 1/4" wood screws, 1 lb', qty: 1, each: 9, search: '#8 x 1-1/4 in wood screws 1 lb', note: 'cabinet back, shelf-unit spine, door stops and tray, about 115' },
+    { group: 'Screws and glue', name: '1 1/4" coarse pocket-hole screws, 100-pack', qty: 1, each: 7, search: 'Kreg 1-1/4 in coarse pocket hole screws 100', note: 'needs about 90' },
     { group: 'Screws and glue', name: 'Wood glue, 16 oz', qty: 2, each: 8, search: 'Titebond II wood glue 16 oz', note: 'door lamination, the birch booth face and the tower tray' },
-    { group: 'Slat panels (thewoodveneerhub.com, not a Home Depot / Lowe\'s item)', name: 'Slatpanel acoustic slat wood panel, Regular 94.49" x 25.20" x 0.78", Standard finish, colour to be chosen', qty: 5, each: 197, search: 'acoustic wood slat wall panel 94.5 in', note: 'list price before any discount code, plus about $99 flat shipping; each box is two 47.24" halves; order a $2.99 sample of each colour first' },
-    { group: 'Slat panels (thewoodveneerhub.com, not a Home Depot / Lowe\'s item)', name: 'Black wood screws, #8 x 1", 100-pack', qty: 2, each: 7, search: '#8 x 1 in black wood screws 100 pack', note: 'needs about 150; use grey screws if you pick a grey-felt panel' },
-    { group: 'Slat panels (thewoodveneerhub.com, not a Home Depot / Lowe\'s item)', name: 'Cabinet pull screws, #8-32 x 2", 4-pack', qty: 1, each: 4, search: '8-32 x 2 in cabinet pull screws', note: 'pulls now go through door plus slat panel' },
+    { group: 'Slat panels (Costco or similar, not a Home Depot / Lowe\'s item)', name: 'Oak acoustic slat wall panel on black felt, about 94 1/2" x 25" x 3/4"', qty: 6, each: 150, search: 'oak acoustic wood slat wall panel 94.5 in', note: 'TBD: price and exact size depend on the Costco pack; the plan needs eleven pieces 47 1/4" x 25.2", about 91 sq ft before cutting' },
+    { group: 'Slat panels (Costco or similar, not a Home Depot / Lowe\'s item)', name: 'Black wood screws, #8 x 1", 100-pack', qty: 2, each: 7, search: '#8 x 1 in black wood screws 100 pack', note: 'needs about 180' },
+    { group: 'Slat panels (Costco or similar, not a Home Depot / Lowe\'s item)', name: 'Cabinet pull screws, #8-32 x 2", 4-pack', qty: 1, each: 4, search: '8-32 x 2 in cabinet pull screws', note: 'pulls now go through door plus slat panel' },
     { group: 'Finish', name: 'Birch iron-on edge banding, 3/4" x 250 ft', qty: 1, each: 38, search: 'birch edge banding 3/4 in x 250 ft', note: 'needs about 110 ft' },
     { group: 'Finish', name: 'Water-based clear satin polyurethane, 1 gal', qty: 2, each: 55, search: 'water based polyurethane clear satin 1 gallon' },
     { group: 'Finish', name: 'Sanding discs, 120 and 220 grit assortment', qty: 2, each: 10, search: 'sanding discs 5 in 120 220 grit assortment' },
